@@ -1,5 +1,6 @@
 /**
  * LoL Items Focus Reader - Core Application Controller
+ * Includes Multi-Select Stats Filter & Filter Modal Sheet
  */
 
 import rawItems from '../crawl-items/items.json';
@@ -12,9 +13,58 @@ const state = {
   activeMode: 'all',
   activeCategory: 'all',
   activeTier: 'all',
+  selectedStats: new Set(),
   searchQuery: '',
   itemMapByName: new Map(),
   buildsIntoMap: new Map(),
+};
+
+// Stat filter match mapping
+const STAT_FILTER_CHECKERS = {
+  hp: (item) => item.stats?.hp !== undefined && item.stats.hp > 0,
+  ad: (item) => item.stats?.ad !== undefined && item.stats.ad > 0,
+  ap: (item) => item.stats?.ap !== undefined && item.stats.ap > 0,
+  ah: (item) => item.stats?.ah !== undefined && item.stats.ah > 0,
+  as: (item) => item.stats?.as !== undefined && item.stats.as > 0,
+  armor: (item) => item.stats?.armor !== undefined && item.stats.armor > 0,
+  mr: (item) => item.stats?.mr !== undefined && item.stats.mr > 0,
+  crit: (item) =>
+    (item.stats?.crit !== undefined && item.stats.crit > 0) ||
+    (item.stats?.critdamage !== undefined && item.stats.critdamage > 0),
+  ms: (item) =>
+    (item.stats?.ms !== undefined && item.stats.ms > 0) ||
+    (item.stats?.msflat !== undefined && item.stats.msflat > 0),
+  mana: (item) =>
+    (item.stats?.mana !== undefined && item.stats.mana > 0) ||
+    (item.stats?.mp5 !== undefined && item.stats.mp5 > 0),
+  lifesteal: (item) =>
+    (item.stats?.lifesteal !== undefined && item.stats.lifesteal > 0) ||
+    (item.stats?.omnivamp !== undefined && item.stats.omnivamp > 0),
+  lethality: (item) =>
+    (item.stats?.lethality !== undefined && item.stats.lethality > 0) ||
+    (item.stats?.armpen !== undefined && item.stats.armpen > 0) ||
+    (item.stats?.armorpen !== undefined && item.stats.armorpen > 0),
+  mpen: (item) =>
+    (item.stats?.mpen !== undefined && item.stats.mpen > 0) ||
+    (item.stats?.mpenflat !== undefined && item.stats.mpenflat > 0),
+  hsp: (item) => item.stats?.hsp !== undefined && item.stats.hsp > 0,
+};
+
+const STAT_LABELS = {
+  hp: 'Health',
+  ad: 'Attack Damage',
+  ap: 'Ability Power',
+  ah: 'Ability Haste',
+  as: 'Attack Speed',
+  armor: 'Armor',
+  mr: 'Magic Res',
+  crit: 'Critical',
+  ms: 'Move Speed',
+  mana: 'Mana',
+  lifesteal: 'Life Steal',
+  lethality: 'Lethality',
+  mpen: 'Magic Pen',
+  hsp: 'Heal & Shield',
 };
 
 // Initialize index maps for instant lookups
@@ -39,58 +89,57 @@ function initLookupMaps() {
   });
 }
 
-// Filter engine
-function applyFilters() {
-  const query = state.searchQuery.toLowerCase().trim();
+// Compute filtered items for any state configuration
+function getFilteredItemsList(
+  mode = state.activeMode,
+  tier = state.activeTier,
+  category = state.activeCategory,
+  stats = state.selectedStats,
+  query = state.searchQuery
+) {
+  const cleanQuery = query.toLowerCase().trim();
 
-  state.filteredItems = state.allItems.filter((item) => {
+  return state.allItems.filter((item) => {
     // 1. Mode Filter
-    if (state.activeMode !== 'all') {
-      if (!item.modes || !item.modes[state.activeMode]) {
+    if (mode !== 'all') {
+      if (!item.modes || !item.modes[mode]) {
         return false;
       }
     }
 
     // 2. Category Filter
-    if (state.activeCategory !== 'all') {
+    if (category !== 'all') {
       const categories = Array.isArray(item.categories)
         ? item.categories.map((c) => c.toLowerCase())
         : [];
-      if (!categories.includes(state.activeCategory.toLowerCase())) {
+      if (!categories.includes(category.toLowerCase())) {
         return false;
       }
     }
 
-    // 3. Tier Filter (e.g. Legendary Only, Epic, Basic/Starter, Boots)
-    if (state.activeTier !== 'all') {
+    // 3. Tier Filter
+    if (tier !== 'all') {
       const types = Array.isArray(item.type) ? item.type.map((t) => t.toLowerCase()) : [];
       const typeStr = types.join(' ');
-      const tier = item.tier;
+      const itemTier = item.tier;
 
-      if (state.activeTier === 'legendary') {
+      if (tier === 'legendary') {
         const isLegendary =
-          tier === 3 ||
+          itemTier === 3 ||
           typeStr.includes('legendary') ||
           typeStr.includes('prismatic') ||
           typeStr.includes('mythic');
-        if (!isLegendary) {
-          return false;
-        }
-      } else if (state.activeTier === 'epic') {
-        const isEpic = tier === 2 || typeStr.includes('epic');
-        if (!isEpic) {
-          return false;
-        }
-      } else if (state.activeTier === 'basic') {
+        if (!isLegendary) return false;
+      } else if (tier === 'epic') {
+        if (itemTier !== 2 && !typeStr.includes('epic')) return false;
+      } else if (tier === 'basic') {
         const isBasic =
-          tier === 1 ||
+          itemTier === 1 ||
           typeStr.includes('basic') ||
           typeStr.includes('starter') ||
           typeStr.includes('distributed');
-        if (!isBasic) {
-          return false;
-        }
-      } else if (state.activeTier === 'boots') {
+        if (!isBasic) return false;
+      } else if (tier === 'boots') {
         const isBoots =
           typeStr.includes('boots') ||
           item.name.toLowerCase().includes('boots') ||
@@ -98,25 +147,33 @@ function applyFilters() {
           item.name.toLowerCase().includes('treads') ||
           item.name.toLowerCase().includes('crushers') ||
           item.name.toLowerCase().includes('advance');
-        if (!isBoots) {
+        if (!isBoots) return false;
+      }
+    }
+
+    // 4. Multi-Select Stats Filter (ALL selected stats must match)
+    if (stats.size > 0) {
+      for (const statKey of stats) {
+        const checker = STAT_FILTER_CHECKERS[statKey];
+        if (checker && !checker(item)) {
           return false;
         }
       }
     }
 
-    // 4. Search Query
-    if (query) {
-      const matchName = item.name.toLowerCase().includes(query);
+    // 5. Search Query
+    if (cleanQuery) {
+      const matchName = item.name.toLowerCase().includes(cleanQuery);
       const matchStats = Object.keys(item.stats_formatted || {})
         .join(' ')
         .toLowerCase()
-        .includes(query);
+        .includes(cleanQuery);
       const matchEffects = (item.effects || [])
         .map((e) => `${e.name || ''} ${e.description || ''}`)
         .join(' ')
         .toLowerCase()
-        .includes(query);
-      const matchTier = (item.type || []).join(' ').toLowerCase().includes(query);
+        .includes(cleanQuery);
+      const matchTier = (item.type || []).join(' ').toLowerCase().includes(cleanQuery);
 
       if (!matchName && !matchStats && !matchEffects && !matchTier) {
         return false;
@@ -125,14 +182,20 @@ function applyFilters() {
 
     return true;
   });
+}
 
-  // Reset index to 0 or clamp
+// Apply active filters to state
+function applyFilters() {
+  state.filteredItems = getFilteredItemsList();
+
+  // Clamp current index
   state.currentIndex = Math.max(
     0,
     Math.min(state.currentIndex, state.filteredItems.length - 1)
   );
 
   render();
+  updateActiveFilterSummary();
 }
 
 // DOM Elements
@@ -144,15 +207,134 @@ const prevBtn = document.getElementById('prev-btn');
 const nextBtn = document.getElementById('next-btn');
 const searchInput = document.getElementById('search-input');
 const searchClearBtn = document.getElementById('search-clear-btn');
-const modeChips = document.querySelectorAll('#mode-filters .chip');
-const tierChips = document.querySelectorAll('#tier-filters .chip');
-const catChips = document.querySelectorAll('#category-filters .chip');
+
+// Header Filter Action & Summary
+const filterModalOpenBtn = document.getElementById('filter-modal-open-btn');
+const activeFilterBadge = document.getElementById('active-filter-badge');
+const activeFiltersBar = document.getElementById('active-filters-bar');
+const activeChipsList = document.getElementById('active-chips-list');
+const clearAllFiltersBtn = document.getElementById('clear-all-filters-btn');
+
+// Filter Modal Elements
+const filterModal = document.getElementById('filter-modal');
+const filterModalBackdrop = document.getElementById('filter-modal-backdrop');
+const filterModalCloseBtn = document.getElementById('filter-modal-close-btn');
+const modalResetBtn = document.getElementById('modal-reset-btn');
+const modalApplyBtn = document.getElementById('modal-apply-btn');
+const modalMatchCount = document.getElementById('modal-match-count');
+const modalModeChips = document.querySelectorAll('#modal-mode-filters .modal-chip');
+const modalTierChips = document.querySelectorAll('#modal-tier-filters .modal-chip');
+const modalCatChips = document.querySelectorAll('#modal-category-filters .modal-chip');
+const statSelectBtns = document.querySelectorAll('#stats-filter-options .stat-select-btn');
+
+// Drawer Elements
 const drawer = document.getElementById('drawer');
 const drawerBackdrop = document.getElementById('drawer-backdrop');
 const drawerToggleBtn = document.getElementById('drawer-toggle-btn');
 const drawerCloseBtn = document.getElementById('drawer-close-btn');
 const drawerItemList = document.getElementById('drawer-item-list');
 const drawerCountBadge = document.getElementById('drawer-count-badge');
+
+// Temporary filter state for modal editing
+let tempModalState = {
+  mode: 'all',
+  tier: 'all',
+  category: 'all',
+  stats: new Set(),
+};
+
+// Count active filters
+function getActiveFilterCount() {
+  let count = 0;
+  if (state.activeMode !== 'all') count++;
+  if (state.activeTier !== 'all') count++;
+  if (state.activeCategory !== 'all') count++;
+  count += state.selectedStats.size;
+  return count;
+}
+
+// Update Active Filter Pills Bar in Header
+function updateActiveFilterSummary() {
+  const activeCount = getActiveFilterCount();
+
+  if (activeCount > 0) {
+    activeFilterBadge.textContent = activeCount;
+    activeFilterBadge.style.display = 'inline-flex';
+    filterModalOpenBtn.classList.add('has-filters');
+    activeFiltersBar.style.display = 'flex';
+
+    const pills = [];
+
+    if (state.activeMode !== 'all') {
+      const modeNames = { aram: 'ARAM', classic_sr: 'SR 5v5', arena: 'Arena' };
+      pills.push({
+        label: modeNames[state.activeMode] || state.activeMode,
+        type: 'mode',
+      });
+    }
+
+    if (state.activeTier !== 'all') {
+      const tierNames = { legendary: 'Legendary', epic: 'Epic', basic: 'Basic/Starter', boots: 'Boots' };
+      pills.push({
+        label: tierNames[state.activeTier] || state.activeTier,
+        type: 'tier',
+      });
+    }
+
+    if (state.activeCategory !== 'all') {
+      pills.push({
+        label: state.activeCategory.charAt(0).toUpperCase() + state.activeCategory.slice(1),
+        type: 'cat',
+      });
+    }
+
+    state.selectedStats.forEach((st) => {
+      pills.push({
+        label: STAT_LABELS[st] || st,
+        type: 'stat',
+        key: st,
+      });
+    });
+
+    activeChipsList.innerHTML = pills
+      .map(
+        (p) => `
+        <span class="active-filter-pill">
+          <span>${p.label}</span>
+          <button class="remove-pill-btn" data-remove-type="${p.type}" data-remove-key="${p.key || ''}">&times;</button>
+        </span>
+      `
+      )
+      .join('');
+
+    activeChipsList.querySelectorAll('.remove-pill-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pType = btn.getAttribute('data-remove-type');
+        const pKey = btn.getAttribute('data-remove-key');
+
+        if (pType === 'mode') state.activeMode = 'all';
+        if (pType === 'tier') state.activeTier = 'all';
+        if (pType === 'cat') state.activeCategory = 'all';
+        if (pType === 'stat' && pKey) state.selectedStats.delete(pKey);
+
+        applyFilters();
+      });
+    });
+  } else {
+    activeFilterBadge.style.display = 'none';
+    filterModalOpenBtn.classList.remove('has-filters');
+    activeFiltersBar.style.display = 'none';
+  }
+}
+
+// Reset all filters
+function resetAllFilters() {
+  state.activeMode = 'all';
+  state.activeTier = 'all';
+  state.activeCategory = 'all';
+  state.selectedStats.clear();
+  applyFilters();
+}
 
 // Tier badge class helper
 function getTierClass(tier, type) {
@@ -169,9 +351,18 @@ function renderCurrentCard() {
     readerContainer.innerHTML = `
       <div class="card-empty">
         <h3 class="card-empty-title">Item Tidak Ditemukan</h3>
-        <p class="card-empty-desc">Coba sesuaikan kata kunci pencarian atau filter tier/role/mode kamu.</p>
+        <p class="card-empty-desc">Coba sesuaikan kata kunci pencarian atau kombinasi filter status/role/tier kamu.</p>
+        <button id="reset-empty-filters-btn" class="modal-apply-btn" style="max-width:200px;margin-top:14px;height:38px;font-size:13px;">
+          Reset Filter
+        </button>
       </div>
     `;
+
+    const resetEmptyBtn = document.getElementById('reset-empty-filters-btn');
+    if (resetEmptyBtn) {
+      resetEmptyBtn.addEventListener('click', resetAllFilters);
+    }
+
     prevBtn.disabled = true;
     nextBtn.disabled = true;
     currentPosEl.textContent = '0';
@@ -275,7 +466,7 @@ function renderCurrentCard() {
     `;
   }
 
-  // Recipe Components (Items needed to craft this)
+  // Recipe Components
   let recipeHtml = '';
   if (Array.isArray(item.recipe) && item.recipe.length > 0) {
     const compButtons = item.recipe
@@ -305,7 +496,7 @@ function renderCurrentCard() {
     `;
   }
 
-  // "Builds Into" (Items this component crafts into)
+  // "Builds Into"
   const compKey = item.name.toLowerCase();
   const buildsIntoList = state.buildsIntoMap.get(compKey) || [];
   let buildsIntoHtml = '';
@@ -477,13 +668,10 @@ function jumpToItemByName(name) {
     state.activeMode = 'all';
     state.activeCategory = 'all';
     state.activeTier = 'all';
+    state.selectedStats.clear();
     state.searchQuery = '';
     searchInput.value = '';
     searchClearBtn.style.display = 'none';
-
-    modeChips.forEach((c) => c.classList.toggle('active', c.dataset.mode === 'all'));
-    tierChips.forEach((c) => c.classList.toggle('active', c.dataset.tier === 'all'));
-    catChips.forEach((c) => c.classList.toggle('active', c.dataset.cat === 'all'));
 
     applyFilters();
 
@@ -495,6 +683,85 @@ function jumpToItemByName(name) {
       render();
     }
   }
+}
+
+// ==========================================================================
+// Filter Modal Engine
+// ==========================================================================
+
+function updateModalMatchCount() {
+  const matches = getFilteredItemsList(
+    tempModalState.mode,
+    tempModalState.tier,
+    tempModalState.category,
+    tempModalState.stats,
+    state.searchQuery
+  );
+  modalMatchCount.textContent = matches.length;
+}
+
+function syncModalUIWithTempState() {
+  // Mode chips
+  modalModeChips.forEach((c) => {
+    c.classList.toggle('active', c.dataset.mode === tempModalState.mode);
+  });
+
+  // Tier chips
+  modalTierChips.forEach((c) => {
+    c.classList.toggle('active', c.dataset.tier === tempModalState.tier);
+  });
+
+  // Category chips
+  modalCatChips.forEach((c) => {
+    c.classList.toggle('active', c.dataset.cat === tempModalState.category);
+  });
+
+  // Stats buttons
+  statSelectBtns.forEach((btn) => {
+    const key = btn.dataset.statKey;
+    btn.classList.toggle('active', tempModalState.stats.has(key));
+  });
+
+  updateModalMatchCount();
+}
+
+function openFilterModal() {
+  // Clone current active state into temp state
+  tempModalState = {
+    mode: state.activeMode,
+    tier: state.activeTier,
+    category: state.activeCategory,
+    stats: new Set(state.selectedStats),
+  };
+
+  syncModalUIWithTempState();
+  filterModal.classList.add('open');
+  filterModal.setAttribute('aria-hidden', 'false');
+}
+
+function closeFilterModal() {
+  filterModal.classList.remove('open');
+  filterModal.setAttribute('aria-hidden', 'true');
+}
+
+function applyModalFilters() {
+  state.activeMode = tempModalState.mode;
+  state.activeTier = tempModalState.tier;
+  state.activeCategory = tempModalState.category;
+  state.selectedStats = new Set(tempModalState.stats);
+
+  applyFilters();
+  closeFilterModal();
+}
+
+function resetModalTempFilters() {
+  tempModalState = {
+    mode: 'all',
+    tier: 'all',
+    category: 'all',
+    stats: new Set(),
+  };
+  syncModalUIWithTempState();
 }
 
 // Drawer Controls
@@ -537,33 +804,50 @@ function setupEvents() {
     applyFilters();
   });
 
-  // Mode filter chips
-  modeChips.forEach((chip) => {
+  // Clear all filters from header summary
+  clearAllFiltersBtn.addEventListener('click', resetAllFilters);
+
+  // Filter Modal Triggers
+  filterModalOpenBtn.addEventListener('click', openFilterModal);
+  filterModalCloseBtn.addEventListener('click', closeFilterModal);
+  filterModalBackdrop.addEventListener('click', closeFilterModal);
+  modalResetBtn.addEventListener('click', resetModalTempFilters);
+  modalApplyBtn.addEventListener('click', applyModalFilters);
+
+  // Modal Mode Chips
+  modalModeChips.forEach((chip) => {
     chip.addEventListener('click', () => {
-      modeChips.forEach((c) => c.classList.remove('active'));
-      chip.classList.add('active');
-      state.activeMode = chip.dataset.mode;
-      applyFilters();
+      tempModalState.mode = chip.dataset.mode;
+      syncModalUIWithTempState();
     });
   });
 
-  // Tier filter chips
-  tierChips.forEach((chip) => {
+  // Modal Tier Chips
+  modalTierChips.forEach((chip) => {
     chip.addEventListener('click', () => {
-      tierChips.forEach((c) => c.classList.remove('active'));
-      chip.classList.add('active');
-      state.activeTier = chip.dataset.tier;
-      applyFilters();
+      tempModalState.tier = chip.dataset.tier;
+      syncModalUIWithTempState();
     });
   });
 
-  // Category filter chips
-  catChips.forEach((chip) => {
+  // Modal Category Chips
+  modalCatChips.forEach((chip) => {
     chip.addEventListener('click', () => {
-      catChips.forEach((c) => c.classList.remove('active'));
-      chip.classList.add('active');
-      state.activeCategory = chip.dataset.cat;
-      applyFilters();
+      tempModalState.category = chip.dataset.cat;
+      syncModalUIWithTempState();
+    });
+  });
+
+  // Modal Multi-Select Stat Buttons
+  statSelectBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.statKey;
+      if (tempModalState.stats.has(key)) {
+        tempModalState.stats.delete(key);
+      } else {
+        tempModalState.stats.add(key);
+      }
+      syncModalUIWithTempState();
     });
   });
 
@@ -582,6 +866,7 @@ function setupEvents() {
       goToNext();
     } else if (e.key === 'Escape') {
       closeDrawer();
+      closeFilterModal();
     }
   });
 
@@ -623,6 +908,7 @@ function init() {
   initLookupMaps();
   setupEvents();
   render();
+  updateActiveFilterSummary();
 }
 
 init();

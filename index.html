@@ -4,32 +4,45 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>LoL Item Focus Reader | League of Legends Items</title>
-    <meta name="description" content="Baca dan pahami item League of Legends satu per satu dengan tampilan mobile-friendly, filter role/mode, dan jalur build resep interaktif." />
+    <meta name="description" content="Baca dan pahami item League of Legends satu per satu dengan tampilan mobile-friendly, filter role/mode/stats, dan jalur build resep interaktif." />
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
     
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="app">
-      <!-- Top Header / Search & Filter Section -->
+      <!-- Top Header / Search & Action Bar -->
       <header class="app-header">
         <div class="header-top">
           <div class="brand">
             <span class="brand-badge">LoL</span>
             <h1 class="brand-title">Item Reader</h1>
           </div>
-          <button id="drawer-toggle-btn" class="icon-btn" aria-label="Buka Daftar Item" title="Semua Item">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="3" y1="12" x2="21" y2="12"></line>
-              <line x1="3" y1="6" x2="21" y2="6"></line>
-              <line x1="3" y1="18" x2="21" y2="18"></line>
-            </svg>
-            <span id="header-total-count">333</span>
-          </button>
+          
+          <div class="header-actions">
+            <!-- Filter Modal Trigger Button -->
+            <button id="filter-modal-open-btn" class="filter-action-btn" aria-label="Buka Filter Modal">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+              </svg>
+              <span>Filter</span>
+              <span id="active-filter-badge" class="filter-badge-count" style="display: none;">0</span>
+            </button>
+
+            <!-- All Items Drawer Trigger -->
+            <button id="drawer-toggle-btn" class="icon-btn" aria-label="Buka Daftar Item" title="Semua Item">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+              <span id="header-total-count">333</span>
+            </button>
+          </div>
         </div>
 
         <!-- Search Bar -->
@@ -41,7 +54,7 @@
           <input
             type="text"
             id="search-input"
-            placeholder="Cari item, efek, stats..."
+            placeholder="Cari nama item, efek, status..."
             autocomplete="off"
             spellcheck="false"
           />
@@ -50,38 +63,12 @@
           </button>
         </div>
 
-        <!-- Filter Chips: Game Mode -->
-        <div class="filter-group">
-          <div class="chips-scroll" id="mode-filters">
-            <button class="chip active" data-mode="all">Semua Mode</button>
-            <button class="chip" data-mode="aram">ARAM</button>
-            <button class="chip" data-mode="classic_sr">Summoner's Rift</button>
-            <button class="chip" data-mode="arena">Arena</button>
+        <!-- Active Filter Summary Pills Bar -->
+        <div id="active-filters-bar" class="active-filters-bar" style="display: none;">
+          <div class="active-chips-scroll" id="active-chips-list">
+            <!-- Active tag pills will be injected here -->
           </div>
-        </div>
-
-        <!-- Filter Chips: Tier (Legendary Only, Epic, Basic, etc.) -->
-        <div class="filter-group tier-filters">
-          <div class="chips-scroll" id="tier-filters">
-            <button class="chip tier-chip active" data-tier="all">Semua Tier</button>
-            <button class="chip tier-chip gold-highlight" data-tier="legendary">⭐ Legendary Only</button>
-            <button class="chip tier-chip" data-tier="epic">Epic</button>
-            <button class="chip tier-chip" data-tier="basic">Basic & Starter</button>
-            <button class="chip tier-chip" data-tier="boots">Boots</button>
-          </div>
-        </div>
-
-        <!-- Filter Chips: Role / Category -->
-        <div class="filter-group sub-filters">
-          <div class="chips-scroll" id="category-filters">
-            <button class="chip sub-chip active" data-cat="all">Semua Role</button>
-            <button class="chip sub-chip" data-cat="fighter">Fighter</button>
-            <button class="chip sub-chip" data-cat="marksman">Marksman</button>
-            <button class="chip sub-chip" data-cat="assassin">Assassin</button>
-            <button class="chip sub-chip" data-cat="mage">Mage</button>
-            <button class="chip sub-chip" data-cat="tank">Tank</button>
-            <button class="chip sub-chip" data-cat="support">Support</button>
-          </div>
+          <button id="clear-all-filters-btn" class="clear-filters-link">Reset</button>
         </div>
       </header>
 
@@ -115,6 +102,150 @@
           </button>
         </div>
       </footer>
+
+      <!-- Filter Modal / Bottom Sheet -->
+      <div id="filter-modal" class="modal-overlay" aria-hidden="true">
+        <div class="modal-backdrop" id="filter-modal-backdrop"></div>
+        <div class="modal-panel">
+          <!-- Modal Header -->
+          <div class="modal-header">
+            <div class="modal-title-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+              </svg>
+              <h2 class="modal-title">Filter Item</h2>
+            </div>
+            <div class="modal-header-actions">
+              <button id="modal-reset-btn" class="modal-reset-link">Reset Semua</button>
+              <button id="filter-modal-close-btn" class="modal-close-btn" aria-label="Tutup Filter">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Modal Scrollable Content -->
+          <div class="modal-body">
+            <!-- 1. Stats Multi-Select Filter -->
+            <div class="filter-section">
+              <div class="filter-section-header">
+                <span class="filter-section-title">Status Item (Bisa Pilih Banyak)</span>
+                <span class="filter-hint">Multi-select</span>
+              </div>
+              <div class="stats-filter-grid" id="stats-filter-options">
+                <button class="stat-select-btn" data-stat-key="hp">
+                  <span class="stat-dot dot-hp"></span>
+                  <span>Health</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="ad">
+                  <span class="stat-dot dot-ad"></span>
+                  <span>Attack Damage</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="ap">
+                  <span class="stat-dot dot-ap"></span>
+                  <span>Ability Power</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="ah">
+                  <span class="stat-dot dot-ah"></span>
+                  <span>Ability Haste</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="as">
+                  <span class="stat-dot dot-as"></span>
+                  <span>Attack Speed</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="armor">
+                  <span class="stat-dot dot-armor"></span>
+                  <span>Armor</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="mr">
+                  <span class="stat-dot dot-mr"></span>
+                  <span>Magic Resistance</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="crit">
+                  <span class="stat-dot dot-crit"></span>
+                  <span>Critical Strike</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="ms">
+                  <span class="stat-dot dot-ms"></span>
+                  <span>Movement Speed</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="mana">
+                  <span class="stat-dot dot-mana"></span>
+                  <span>Mana / Regen</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="lifesteal">
+                  <span class="stat-dot dot-lifesteal"></span>
+                  <span>Life Steal / Vamp</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="lethality">
+                  <span class="stat-dot dot-lethality"></span>
+                  <span>Lethality / Pen</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="mpen">
+                  <span class="stat-dot dot-mpen"></span>
+                  <span>Magic Pen</span>
+                </button>
+                <button class="stat-select-btn" data-stat-key="hsp">
+                  <span class="stat-dot dot-hsp"></span>
+                  <span>Heal & Shield %</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. Game Mode Filter -->
+            <div class="filter-section">
+              <div class="filter-section-header">
+                <span class="filter-section-title">Mode Game</span>
+              </div>
+              <div class="filter-chip-row" id="modal-mode-filters">
+                <button class="modal-chip active" data-mode="all">Semua Mode</button>
+                <button class="modal-chip" data-mode="aram">ARAM</button>
+                <button class="modal-chip" data-mode="classic_sr">Summoner's Rift</button>
+                <button class="modal-chip" data-mode="arena">Arena</button>
+              </div>
+            </div>
+
+            <!-- 3. Tier / Quality Filter -->
+            <div class="filter-section">
+              <div class="filter-section-header">
+                <span class="filter-section-title">Kategori Tier</span>
+              </div>
+              <div class="filter-chip-row" id="modal-tier-filters">
+                <button class="modal-chip active" data-tier="all">Semua Tier</button>
+                <button class="modal-chip gold-chip" data-tier="legendary">⭐ Legendary Only</button>
+                <button class="modal-chip" data-tier="epic">Epic</button>
+                <button class="modal-chip" data-tier="basic">Basic & Starter</button>
+                <button class="modal-chip" data-tier="boots">Boots</button>
+              </div>
+            </div>
+
+            <!-- 4. Role / Class Filter -->
+            <div class="filter-section">
+              <div class="filter-section-header">
+                <span class="filter-section-title">Role / Kelas Rekomendasi</span>
+              </div>
+              <div class="filter-chip-row" id="modal-category-filters">
+                <button class="modal-chip active" data-cat="all">Semua Role</button>
+                <button class="modal-chip" data-cat="fighter">Fighter</button>
+                <button class="modal-chip" data-cat="marksman">Marksman</button>
+                <button class="modal-chip" data-cat="assassin">Assassin</button>
+                <button class="modal-chip" data-cat="mage">Mage</button>
+                <button class="modal-chip" data-cat="tank">Tank</button>
+                <button class="modal-chip" data-cat="support">Support</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modal Footer with Apply Button -->
+          <div class="modal-footer">
+            <button id="modal-apply-btn" class="modal-apply-btn">
+              Terapkan Filter (<span id="modal-match-count">333</span> Item)
+            </button>
+          </div>
+        </div>
+      </div>
 
       <!-- Quick Item List Drawer / Modal -->
       <div id="drawer" class="drawer-overlay" aria-hidden="true">
