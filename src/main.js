@@ -146,33 +146,41 @@ function getFilteredItemsList(
     if (tier !== 'all') {
       const types = Array.isArray(item.type) ? item.type.map((t) => t.toLowerCase()) : [];
       const typeStr = types.join(' ');
-      const itemTier = item.tier;
+      const itemName = (item.name || '').toLowerCase();
 
-      if (tier === 'legendary') {
+      const isBoots =
+        typeStr.includes('boots') ||
+        itemName.includes('boots') ||
+        itemName.includes('greaves') ||
+        itemName.includes('treads') ||
+        itemName.includes('crushers') ||
+        itemName.includes('advance') ||
+        itemName.includes('shoes') ||
+        itemName.includes('swiftmarch') ||
+        itemName.includes('lucidity') ||
+        itemName.includes("jarvan i's");
+
+      if (tier === 'boots') {
+        if (!isBoots) return false;
+      } else if (tier === 'legendary') {
+        if (isBoots) return false;
         const isLegendary =
-          itemTier === 3 ||
           typeStr.includes('legendary') ||
           typeStr.includes('prismatic') ||
-          typeStr.includes('mythic');
+          typeStr.includes('mythic') ||
+          types.some((t) => t.includes('⭐'));
         if (!isLegendary) return false;
       } else if (tier === 'epic') {
-        if (itemTier !== 2 && !typeStr.includes('epic')) return false;
+        if (isBoots) return false;
+        const isEpic = typeStr.includes('epic');
+        if (!isEpic) return false;
       } else if (tier === 'basic') {
+        if (isBoots) return false;
         const isBasic =
-          itemTier === 1 ||
           typeStr.includes('basic') ||
           typeStr.includes('starter') ||
           typeStr.includes('distributed');
         if (!isBasic) return false;
-      } else if (tier === 'boots') {
-        const isBoots =
-          typeStr.includes('boots') ||
-          item.name.toLowerCase().includes('boots') ||
-          item.name.toLowerCase().includes('greaves') ||
-          item.name.toLowerCase().includes('treads') ||
-          item.name.toLowerCase().includes('crushers') ||
-          item.name.toLowerCase().includes('advance');
-        if (!isBoots) return false;
       }
     }
 
@@ -365,15 +373,18 @@ function resetAllFilters() {
 
 // Tier badge class helper
 function getTierClass(tier, type) {
-  const typeStr = Array.isArray(type) ? type.join(' ').toLowerCase() : '';
+  const types = Array.isArray(type) ? type.map((t) => t.toLowerCase()) : [];
+  const typeStr = types.join(' ');
   if (
     typeStr.includes('legendary') ||
     typeStr.includes('upgrade') ||
-    typeStr.includes('⭐') ||
-    tier === 3
-  )
+    typeStr.includes('prismatic') ||
+    typeStr.includes('mythic') ||
+    types.some((t) => t.includes('⭐'))
+  ) {
     return 'tier-legendary';
-  if (typeStr.includes('epic') || tier === 2) return 'tier-epic';
+  }
+  if (typeStr.includes('epic')) return 'tier-epic';
   if (typeStr.includes('starter')) return 'tier-starter';
   return 'tier-basic';
 }
