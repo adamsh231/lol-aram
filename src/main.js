@@ -1,6 +1,6 @@
 /**
  * LoL Items Focus Reader - Core Application Controller
- * Includes Multi-Select Stats Filter & Filter Modal Sheet
+ * Supports: Mobile Reader (Default), List View, and Grid View
  */
 
 import rawItems from '../crawl-items/items.json';
@@ -10,6 +10,7 @@ const state = {
   allItems: rawItems,
   filteredItems: [...rawItems],
   currentIndex: 0,
+  viewMode: 'reader', // 'reader' | 'list' | 'grid'
   activeMode: 'all',
   activeCategory: 'all',
   activeTier: 'all',
@@ -200,6 +201,7 @@ function applyFilters() {
 
 // DOM Elements
 const readerContainer = document.getElementById('reader-container');
+const appFooter = document.querySelector('.app-footer');
 const currentPosEl = document.getElementById('current-pos');
 const totalPosEl = document.getElementById('total-pos');
 const headerTotalCountEl = document.getElementById('header-total-count');
@@ -207,6 +209,7 @@ const prevBtn = document.getElementById('prev-btn');
 const nextBtn = document.getElementById('next-btn');
 const searchInput = document.getElementById('search-input');
 const searchClearBtn = document.getElementById('search-clear-btn');
+const viewModeBtns = document.querySelectorAll('#view-mode-switcher .segment-btn');
 
 // Header Filter Action & Summary
 const filterModalOpenBtn = document.getElementById('filter-modal-open-btn');
@@ -345,8 +348,11 @@ function getTierClass(tier, type) {
   return 'tier-basic';
 }
 
-// Render Focus Card
-function renderCurrentCard() {
+// ==========================================================================
+// 1. Mobile Focus Reader View (Default)
+// ==========================================================================
+
+function renderReaderView() {
   if (state.filteredItems.length === 0) {
     readerContainer.innerHTML = `
       <div class="card-empty">
@@ -359,14 +365,7 @@ function renderCurrentCard() {
     `;
 
     const resetEmptyBtn = document.getElementById('reset-empty-filters-btn');
-    if (resetEmptyBtn) {
-      resetEmptyBtn.addEventListener('click', resetAllFilters);
-    }
-
-    prevBtn.disabled = true;
-    nextBtn.disabled = true;
-    currentPosEl.textContent = '0';
-    totalPosEl.textContent = '0';
+    if (resetEmptyBtn) resetEmptyBtn.addEventListener('click', resetAllFilters);
     return;
   }
 
@@ -496,7 +495,7 @@ function renderCurrentCard() {
     `;
   }
 
-  // "Builds Into"
+  // Builds Into
   const compKey = item.name.toLowerCase();
   const buildsIntoList = state.buildsIntoMap.get(compKey) || [];
   let buildsIntoHtml = '';
@@ -533,7 +532,6 @@ function renderCurrentCard() {
     `;
   }
 
-  // Limit / Caption
   const limitHtml = item.limit
     ? `<div class="item-limit">${item.limit}</div>`
     : '';
@@ -543,7 +541,6 @@ function renderCurrentCard() {
 
   readerContainer.innerHTML = `
     <article class="focus-card">
-      <!-- Item Header -->
       <div class="item-header">
         <div class="item-icon-wrapper">
           <img
@@ -578,7 +575,7 @@ function renderCurrentCard() {
     </article>
   `;
 
-  // Attach jump button listeners in recipe sections
+  // Attach jump button listeners
   readerContainer.querySelectorAll('[data-jump-item]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetName = decodeURIComponent(btn.getAttribute('data-jump-item'));
@@ -586,58 +583,231 @@ function renderCurrentCard() {
     });
   });
 
-  // Scroll to top of card
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-// Render position counter
-function renderCounter() {
-  const total = state.filteredItems.length;
-  const current = total > 0 ? state.currentIndex + 1 : 0;
-  currentPosEl.textContent = current;
-  totalPosEl.textContent = total;
-  headerTotalCountEl.textContent = total;
-}
+// ==========================================================================
+// 2. List View (Name, Description & Price)
+// ==========================================================================
 
-// Render quick drawer list
-function renderDrawer() {
-  drawerCountBadge.textContent = `${state.filteredItems.length} item`;
-  drawerItemList.innerHTML = state.filteredItems
+function renderListView() {
+  if (state.filteredItems.length === 0) {
+    readerContainer.innerHTML = `
+      <div class="card-empty">
+        <h3 class="card-empty-title">Item Tidak Ditemukan</h3>
+        <p class="card-empty-desc">Coba sesuaikan kata kunci pencarian atau kombinasi filter.</p>
+        <button id="reset-empty-filters-btn" class="modal-apply-btn" style="max-width:200px;margin-top:14px;height:38px;font-size:13px;">
+          Reset Filter
+        </button>
+      </div>
+    `;
+    const resetEmptyBtn = document.getElementById('reset-empty-filters-btn');
+    if (resetEmptyBtn) resetEmptyBtn.addEventListener('click', resetAllFilters);
+    return;
+  }
+
+  const itemsHtml = state.filteredItems
     .map((item, idx) => {
-      const isActive = idx === state.currentIndex ? 'active' : '';
-      const costStr = item.buy ? `🪙 ${item.buy}` : 'Free';
-      const tierLabel =
-        Array.isArray(item.type) && item.type.length > 0 ? item.type[0] : '';
+      const tierClass = getTierClass(item.tier, item.type);
+      const tierName =
+        Array.isArray(item.type) && item.type.length > 0
+          ? item.type[0]
+          : item.tier
+          ? `Tier ${item.tier}`
+          : 'Item';
+      const costStr = item.buy ? `🪙 ${item.buy}` : 'Tanpa Biaya';
+
+      // Summary stats
+      const statsList = Object.entries(item.stats_formatted || {})
+        .slice(0, 3)
+        .map(([k, v]) => `<span class="list-stat-badge">+${v} ${k}</span>`)
+        .join('');
+
+      // Summary desc
+      let descPreview = '';
+      if (item.effects && item.effects.length > 0) {
+        const firstEff = item.effects[0];
+        descPreview = `${firstEff.name ? `<strong>${firstEff.name}:</strong> ` : ''}${firstEff.description}`;
+      } else if (item.caption) {
+        descPreview = item.caption;
+      }
 
       return `
-        <div class="drawer-item-row ${isActive}" data-drawer-idx="${idx}">
-          <img class="drawer-item-img" src="${item.icon}" alt="${item.name}" onerror="this.src=''" />
-          <div class="drawer-item-info">
-            <div class="drawer-item-name">${item.name}</div>
-            <div class="drawer-item-sub">
-              <span>${tierLabel}</span>
-              <span class="drawer-item-cost">${costStr}</span>
+        <div class="item-list-card" data-select-idx="${idx}">
+          <div class="list-card-header">
+            <img class="list-card-icon" src="${item.icon}" alt="${item.name}" onerror="this.src=''" />
+            <div class="list-card-info">
+              <div class="list-card-title-row">
+                <span class="list-card-name">${item.name}</span>
+                <span class="tier-badge ${tierClass}">${tierName}</span>
+              </div>
+              <div class="list-card-meta">
+                <span class="item-cost" style="font-size:12.5px;">${costStr}</span>
+              </div>
             </div>
           </div>
+
+          ${statsList ? `<div class="list-card-stats">${statsList}</div>` : ''}
+          ${descPreview ? `<div class="list-card-desc">${descPreview}</div>` : ''}
         </div>
       `;
     })
     .join('');
 
-  drawerItemList.querySelectorAll('[data-drawer-idx]').forEach((row) => {
-    row.addEventListener('click', () => {
-      const idx = parseInt(row.getAttribute('data-drawer-idx'), 10);
+  readerContainer.innerHTML = `
+    <div class="list-view-container">
+      ${itemsHtml}
+    </div>
+  `;
+
+  // Click list item -> Switch to reader view on that item
+  readerContainer.querySelectorAll('[data-select-idx]').forEach((card) => {
+    card.addEventListener('click', () => {
+      const idx = parseInt(card.getAttribute('data-select-idx'), 10);
       state.currentIndex = idx;
-      render();
-      closeDrawer();
+      switchViewMode('reader');
     });
   });
 }
 
+// ==========================================================================
+// 3. Grid View (Name & Price)
+// ==========================================================================
+
+function renderGridView() {
+  if (state.filteredItems.length === 0) {
+    readerContainer.innerHTML = `
+      <div class="card-empty">
+        <h3 class="card-empty-title">Item Tidak Ditemukan</h3>
+        <p class="card-empty-desc">Coba sesuaikan kata kunci pencarian atau kombinasi filter.</p>
+        <button id="reset-empty-filters-btn" class="modal-apply-btn" style="max-width:200px;margin-top:14px;height:38px;font-size:13px;">
+          Reset Filter
+        </button>
+      </div>
+    `;
+    const resetEmptyBtn = document.getElementById('reset-empty-filters-btn');
+    if (resetEmptyBtn) resetEmptyBtn.addEventListener('click', resetAllFilters);
+    return;
+  }
+
+  const itemsHtml = state.filteredItems
+    .map((item, idx) => {
+      const tierClass = getTierClass(item.tier, item.type);
+      const tierName =
+        Array.isArray(item.type) && item.type.length > 0
+          ? item.type[0]
+          : item.tier
+          ? `Tier ${item.tier}`
+          : '';
+      const costStr = item.buy ? `🪙 ${item.buy}` : 'Free';
+
+      return `
+        <div class="item-grid-card" data-select-idx="${idx}">
+          <img class="grid-card-icon" src="${item.icon}" alt="${item.name}" onerror="this.src=''" />
+          <div class="grid-card-name">${item.name}</div>
+          <div class="grid-card-cost">${costStr}</div>
+          ${tierName ? `<span class="tier-badge ${tierClass}" style="font-size:10px;padding:1px 5px;">${tierName}</span>` : ''}
+        </div>
+      `;
+    })
+    .join('');
+
+  readerContainer.innerHTML = `
+    <div class="grid-view-container">
+      ${itemsHtml}
+    </div>
+  `;
+
+  // Click grid item -> Switch to reader view on that item
+  readerContainer.querySelectorAll('[data-select-idx]').forEach((card) => {
+    card.addEventListener('click', () => {
+      const idx = parseInt(card.getAttribute('data-select-idx'), 10);
+      state.currentIndex = idx;
+      switchViewMode('reader');
+    });
+  });
+}
+
+// Render Footer Bar
+function renderFooter() {
+  const total = state.filteredItems.length;
+  headerTotalCountEl.textContent = total;
+
+  if (state.viewMode === 'reader') {
+    const current = total > 0 ? state.currentIndex + 1 : 0;
+    currentPosEl.textContent = current;
+    totalPosEl.textContent = total;
+
+    appFooter.innerHTML = `
+      <div class="nav-bar">
+        <button id="prev-btn" class="nav-btn" aria-label="Item Sebelumnya" ${state.currentIndex === 0 ? 'disabled' : ''}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Prev</span>
+        </button>
+
+        <div class="nav-counter" id="item-counter">
+          <span id="current-pos">${current}</span>
+          <span class="counter-divider">/</span>
+          <span id="total-pos">${total}</span>
+        </div>
+
+        <button id="next-btn" class="nav-btn primary" aria-label="Item Berikutnya" ${state.currentIndex === total - 1 ? 'disabled' : ''}>
+          <span>Next</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+    `;
+
+    document.getElementById('prev-btn').addEventListener('click', goToPrev);
+    document.getElementById('next-btn').addEventListener('click', goToNext);
+  } else {
+    // List or Grid view footer
+    appFooter.innerHTML = `
+      <div class="nav-bar">
+        <div class="footer-list-info">
+          <span class="footer-info-text">Total: ${total} item</span>
+          <button id="scroll-top-btn" class="footer-action-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+            <span>Ke Atas</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    const scrollTopBtn = document.getElementById('scroll-top-btn');
+    if (scrollTopBtn) {
+      scrollTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+  }
+}
+
+// Switch View Mode
+function switchViewMode(mode) {
+  state.viewMode = mode;
+  viewModeBtns.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.view === mode);
+  });
+  render();
+}
+
 // Main Render
 function render() {
-  renderCurrentCard();
-  renderCounter();
+  if (state.viewMode === 'reader') {
+    renderReaderView();
+  } else if (state.viewMode === 'list') {
+    renderListView();
+  } else if (state.viewMode === 'grid') {
+    renderGridView();
+  }
+  renderFooter();
 }
 
 // Navigation Actions
@@ -662,7 +832,7 @@ function jumpToItemByName(name) {
 
   if (idx !== -1) {
     state.currentIndex = idx;
-    render();
+    switchViewMode('reader');
   } else {
     // Reset filters to find it in all items
     state.activeMode = 'all';
@@ -680,7 +850,7 @@ function jumpToItemByName(name) {
     );
     if (newIdx !== -1) {
       state.currentIndex = newIdx;
-      render();
+      switchViewMode('reader');
     }
   }
 }
@@ -701,22 +871,18 @@ function updateModalMatchCount() {
 }
 
 function syncModalUIWithTempState() {
-  // Mode chips
   modalModeChips.forEach((c) => {
     c.classList.toggle('active', c.dataset.mode === tempModalState.mode);
   });
 
-  // Tier chips
   modalTierChips.forEach((c) => {
     c.classList.toggle('active', c.dataset.tier === tempModalState.tier);
   });
 
-  // Category chips
   modalCatChips.forEach((c) => {
     c.classList.toggle('active', c.dataset.cat === tempModalState.category);
   });
 
-  // Stats buttons
   statSelectBtns.forEach((btn) => {
     const key = btn.dataset.statKey;
     btn.classList.toggle('active', tempModalState.stats.has(key));
@@ -726,7 +892,6 @@ function syncModalUIWithTempState() {
 }
 
 function openFilterModal() {
-  // Clone current active state into temp state
   tempModalState = {
     mode: state.activeMode,
     tier: state.activeTier,
@@ -765,6 +930,40 @@ function resetModalTempFilters() {
 }
 
 // Drawer Controls
+function renderDrawer() {
+  drawerCountBadge.textContent = `${state.filteredItems.length} item`;
+  drawerItemList.innerHTML = state.filteredItems
+    .map((item, idx) => {
+      const isActive = idx === state.currentIndex ? 'active' : '';
+      const costStr = item.buy ? `🪙 ${item.buy}` : 'Free';
+      const tierLabel =
+        Array.isArray(item.type) && item.type.length > 0 ? item.type[0] : '';
+
+      return `
+        <div class="drawer-item-row ${isActive}" data-drawer-idx="${idx}">
+          <img class="drawer-item-img" src="${item.icon}" alt="${item.name}" onerror="this.src=''" />
+          <div class="drawer-item-info">
+            <div class="drawer-item-name">${item.name}</div>
+            <div class="drawer-item-sub">
+              <span>${tierLabel}</span>
+              <span class="drawer-item-cost">${costStr}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  drawerItemList.querySelectorAll('[data-drawer-idx]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const idx = parseInt(row.getAttribute('data-drawer-idx'), 10);
+      state.currentIndex = idx;
+      switchViewMode('reader');
+      closeDrawer();
+    });
+  });
+}
+
 function openDrawer() {
   renderDrawer();
   drawer.classList.add('open');
@@ -785,9 +984,12 @@ function closeDrawer() {
 
 // Setup Event Listeners
 function setupEvents() {
-  // Prev / Next buttons
-  prevBtn.addEventListener('click', goToPrev);
-  nextBtn.addEventListener('click', goToNext);
+  // View mode switcher buttons
+  viewModeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      switchViewMode(btn.dataset.view);
+    });
+  });
 
   // Search input
   searchInput.addEventListener('input', (e) => {
@@ -860,17 +1062,20 @@ function setupEvents() {
   window.addEventListener('keydown', (e) => {
     if (document.activeElement === searchInput) return;
 
-    if (e.key === 'ArrowLeft') {
-      goToPrev();
-    } else if (e.key === 'ArrowRight') {
-      goToNext();
-    } else if (e.key === 'Escape') {
+    if (state.viewMode === 'reader') {
+      if (e.key === 'ArrowLeft') {
+        goToPrev();
+      } else if (e.key === 'ArrowRight') {
+        goToNext();
+      }
+    }
+    if (e.key === 'Escape') {
       closeDrawer();
       closeFilterModal();
     }
   });
 
-  // Mobile Touch Gestures (Swipe Left / Right)
+  // Mobile Touch Gestures (Swipe Left / Right in Reader View)
   let touchStartX = 0;
   let touchStartY = 0;
 
@@ -886,6 +1091,8 @@ function setupEvents() {
   readerContainer.addEventListener(
     'touchend',
     (e) => {
+      if (state.viewMode !== 'reader') return;
+
       const touchEndX = e.changedTouches[0].screenX;
       const touchEndY = e.changedTouches[0].screenY;
       const deltaX = touchEndX - touchStartX;
