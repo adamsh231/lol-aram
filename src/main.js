@@ -5,46 +5,27 @@
 
 import rawItems from '../crawl-items/items.json';
 
-// Local images asset resolver via Vite
-const localImageMap = new Map();
-const imageModules = import.meta.glob('../crawl-items/images/*.png', {
-  eager: true,
-  import: 'default',
-});
-
-for (const [path, url] of Object.entries(imageModules)) {
-  const filename = path.split('/').pop();
-  if (filename) {
-    localImageMap.set(filename.toLowerCase(), url);
-  }
-}
-
 /**
- * Resolves local image asset URL for an item
+ * Resolves local image asset URL for an item from /images/ (public directory)
  */
 function getItemIconUrl(item) {
   if (!item) return '';
 
-  // 1. Try matching by decoded filename from item.icon URL
+  // 1. Try filename from Wiki Special:FilePath URL
   if (item.icon && item.icon.includes('Special:FilePath/')) {
     const rawName = item.icon.split('Special:FilePath/').pop();
     try {
-      const decoded = decodeURIComponent(rawName).toLowerCase();
+      const decoded = decodeURIComponent(rawName);
       const sanitized = decoded.replace(/[<>:"/\\|?*]/g, '_').trim();
-      if (localImageMap.has(sanitized)) {
-        return localImageMap.get(sanitized);
+      if (sanitized) {
+        return `/images/${encodeURIComponent(sanitized)}`;
       }
     } catch (_) {}
   }
 
-  // 2. Try matching by sanitized item name
+  // 2. Fallback to sanitized item name
   const safeName =
-    (item.name || '').replace(/[<>:"/\\|?*]/g, '_').trim().toLowerCase() + '.png';
-  if (localImageMap.has(safeName)) {
-    return localImageMap.get(safeName);
-  }
-
-  // 3. Fallback to public images path or original url
+    (item.name || '').replace(/[<>:"/\\|?*]/g, '_').trim() + '.png';
   return `/images/${encodeURIComponent(safeName)}`;
 }
 

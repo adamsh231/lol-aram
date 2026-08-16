@@ -21,7 +21,7 @@ py crawl-items/crawler.py custom_items.json
 
 ### 2. Download Gambar Icon Item (Concurrency + Max 5x Retry)
 ```bash
-# Menjalankan downloader default (menyimpan ke crawl-items/images/)
+# Menjalankan downloader default (menyimpan langsung ke public/images/)
 py crawl-items/download_images.py
 
 # Opsi kustomisasi workers & retries

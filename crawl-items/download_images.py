@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 USER_AGENT = "curl/8.4.0"
 DEFAULT_INPUT_FILE = Path(__file__).resolve().parent / "items.json"
-DEFAULT_IMAGES_DIR = Path(__file__).resolve().parent / "images"
+DEFAULT_IMAGES_DIR = Path(__file__).resolve().parent.parent / "public" / "images"
 MAX_RETRIES = 5
 DEFAULT_WORKERS = 3
 TIMEOUT_SECONDS = 15
