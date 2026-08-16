@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>LoL Item Focus Reader | League of Legends Items</title>
+    <meta name="description" content="Baca dan pahami item League of Legends satu per satu dengan tampilan mobile-friendly, filter role/mode, dan jalur build resep interaktif." />
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Top Header / Search & Filter Section -->
+      <header class="app-header">
+        <div class="header-top">
+          <div class="brand">
+            <span class="brand-badge">LoL</span>
+            <h1 class="brand-title">Item Reader</h1>
+          </div>
+          <button id="drawer-toggle-btn" class="icon-btn" aria-label="Buka Daftar Item" title="Semua Item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+            <span id="header-total-count">333</span>
+          </button>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="search-container">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Cari item, efek, stats..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="search-clear-btn" class="clear-btn" style="display: none;" aria-label="Bersihkan pencarian">
+            &times;
+          </button>
+        </div>
+
+        <!-- Filter Chips: Game Mode -->
+        <div class="filter-group">
+          <div class="chips-scroll" id="mode-filters">
+            <button class="chip active" data-mode="all">Semua Mode</button>
+            <button class="chip" data-mode="aram">ARAM</button>
+            <button class="chip" data-mode="classic_sr">Summoner's Rift</button>
+            <button class="chip" data-mode="arena">Arena</button>
+          </div>
+        </div>
+
+        <!-- Filter Chips: Role / Category -->
+        <div class="filter-group sub-filters">
+          <div class="chips-scroll" id="category-filters">
+            <button class="chip sub-chip active" data-cat="all">Semua Role</button>
+            <button class="chip sub-chip" data-cat="fighter">Fighter</button>
+            <button class="chip sub-chip" data-cat="marksman">Marksman</button>
+            <button class="chip sub-chip" data-cat="assassin">Assassin</button>
+            <button class="chip sub-chip" data-cat="mage">Mage</button>
+            <button class="chip sub-chip" data-cat="tank">Tank</button>
+            <button class="chip sub-chip" data-cat="support">Support</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Reader Area -->
+      <main class="main-content" id="reader-container">
+        <!-- Item Focus Card will be dynamically injected here -->
+        <div id="card-placeholder" class="card-loading">Memuat item...</div>
+      </main>
+
+      <!-- Sticky Bottom Navigation -->
+      <footer class="app-footer">
+        <div class="nav-bar">
+          <button id="prev-btn" class="nav-btn" aria-label="Item Sebelumnya">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Prev</span>
+          </button>
+
+          <div class="nav-counter" id="item-counter">
+            <span id="current-pos">1</span>
+            <span class="counter-divider">/</span>
+            <span id="total-pos">333</span>
+          </div>
+
+          <button id="next-btn" class="nav-btn primary" aria-label="Item Berikutnya">
+            <span>Next</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+      </footer>
+
+      <!-- Quick Item List Drawer / Modal -->
+      <div id="drawer" class="drawer-overlay" aria-hidden="true">
+        <div class="drawer-backdrop" id="drawer-backdrop"></div>
+        <div class="drawer-panel">
+          <div class="drawer-header">
+            <div class="drawer-title-wrap">
+              <h2 class="drawer-title">Daftar Item</h2>
+              <span id="drawer-count-badge" class="drawer-badge">0 item</span>
+            </div>
+            <button id="drawer-close-btn" class="drawer-close" aria-label="Tutup">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="drawer-body" id="drawer-item-list">
+            <!-- Items injected dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
