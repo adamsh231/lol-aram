@@ -1,9 +1,52 @@
 /**
  * LoL Items Focus Reader - Core Application Controller
- * Supports: Mobile Reader (Default), List View, and Grid View
+ * Supports: Mobile Reader (Default), List View, Grid View, and Local Images
  */
 
 import rawItems from '../crawl-items/items.json';
+
+// Local images asset resolver via Vite
+const localImageMap = new Map();
+const imageModules = import.meta.glob('../crawl-items/images/*.png', {
+  eager: true,
+  import: 'default',
+});
+
+for (const [path, url] of Object.entries(imageModules)) {
+  const filename = path.split('/').pop();
+  if (filename) {
+    localImageMap.set(filename.toLowerCase(), url);
+  }
+}
+
+/**
+ * Resolves local image asset URL for an item
+ */
+function getItemIconUrl(item) {
+  if (!item) return '';
+
+  // 1. Try matching by decoded filename from item.icon URL
+  if (item.icon && item.icon.includes('Special:FilePath/')) {
+    const rawName = item.icon.split('Special:FilePath/').pop();
+    try {
+      const decoded = decodeURIComponent(rawName).toLowerCase();
+      const sanitized = decoded.replace(/[<>:"/\\|?*]/g, '_').trim();
+      if (localImageMap.has(sanitized)) {
+        return localImageMap.get(sanitized);
+      }
+    } catch (_) {}
+  }
+
+  // 2. Try matching by sanitized item name
+  const safeName =
+    (item.name || '').replace(/[<>:"/\\|?*]/g, '_').trim().toLowerCase() + '.png';
+  if (localImageMap.has(safeName)) {
+    return localImageMap.get(safeName);
+  }
+
+  // 3. Fallback to public images path or original url
+  return `/images/${encodeURIComponent(safeName)}`;
+}
 
 // Application State
 const state = {
@@ -370,6 +413,7 @@ function renderReaderView() {
   }
 
   const item = state.filteredItems[state.currentIndex];
+  const itemIconUrl = getItemIconUrl(item);
   prevBtn.disabled = state.currentIndex === 0;
   nextBtn.disabled = state.currentIndex === state.filteredItems.length - 1;
 
@@ -472,11 +516,8 @@ function renderReaderView() {
       .map((compName) => {
         const compItem = state.itemMapByName.get(compName.toLowerCase());
         const compCost = compItem?.buy ? `🪙 ${compItem.buy}` : '';
-        const compIcon =
-          compItem?.icon ||
-          `https://wiki.leagueoflegends.com/en-us/Special:FilePath/${encodeURIComponent(
-            compName.replace(/ /g, '_')
-          )}_item.png`;
+        const compIcon = getItemIconUrl(compItem);
+
         return `
           <button class="recipe-btn" data-jump-item="${encodeURIComponent(compName)}">
             <img class="recipe-btn-img" src="${compIcon}" alt="${compName}" onerror="this.style.display='none'" />
@@ -504,9 +545,11 @@ function renderReaderView() {
       .slice(0, 10)
       .map((upgItem) => {
         const upgCost = upgItem.buy ? `🪙 ${upgItem.buy}` : '';
+        const upgIcon = getItemIconUrl(upgItem);
+
         return `
           <button class="recipe-btn" data-jump-item="${encodeURIComponent(upgItem.name)}">
-            <img class="recipe-btn-img" src="${upgItem.icon}" alt="${upgItem.name}" onerror="this.style.display='none'" />
+            <img class="recipe-btn-img" src="${upgIcon}" alt="${upgItem.name}" onerror="this.style.display='none'" />
             <span>${upgItem.name}</span>
             ${upgCost ? `<span class="recipe-btn-cost">${upgCost}</span>` : ''}
           </button>
@@ -545,7 +588,7 @@ function renderReaderView() {
         <div class="item-icon-wrapper">
           <img
             class="item-icon-img"
-            src="${item.icon}"
+            src="${itemIconUrl}"
             alt="${item.name}"
             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
           />
@@ -616,6 +659,7 @@ function renderListView() {
           ? `Tier ${item.tier}`
           : 'Item';
       const costStr = item.buy ? `🪙 ${item.buy}` : 'Tanpa Biaya';
+      const itemIconUrl = getItemIconUrl(item);
 
       // Summary stats
       const statsList = Object.entries(item.stats_formatted || {})
@@ -635,7 +679,7 @@ function renderListView() {
       return `
         <div class="item-list-card" data-select-idx="${idx}">
           <div class="list-card-header">
-            <img class="list-card-icon" src="${item.icon}" alt="${item.name}" onerror="this.src=''" />
+            <img class="list-card-icon" src="${itemIconUrl}" alt="${item.name}" onerror="this.src=''" />
             <div class="list-card-info">
               <div class="list-card-title-row">
                 <span class="list-card-name">${item.name}</span>
@@ -700,10 +744,11 @@ function renderGridView() {
           ? `Tier ${item.tier}`
           : '';
       const costStr = item.buy ? `🪙 ${item.buy}` : 'Free';
+      const itemIconUrl = getItemIconUrl(item);
 
       return `
         <div class="item-grid-card" data-select-idx="${idx}">
-          <img class="grid-card-icon" src="${item.icon}" alt="${item.name}" onerror="this.src=''" />
+          <img class="grid-card-icon" src="${itemIconUrl}" alt="${item.name}" onerror="this.src=''" />
           <div class="grid-card-name">${item.name}</div>
           <div class="grid-card-cost">${costStr}</div>
           ${tierName ? `<span class="tier-badge ${tierClass}" style="font-size:10px;padding:1px 5px;">${tierName}</span>` : ''}
@@ -770,7 +815,7 @@ function renderFooter() {
       <div class="nav-bar">
         <div class="footer-list-info">
           <span class="footer-info-text">Total: ${total} item</span>
-          <button id="scroll-top-btn" class="footer-action-btn">
+          <button id="scroll-top-btn" class="footer-action-btn" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="18 15 12 9 6 15"></polyline>
             </svg>
@@ -947,10 +992,11 @@ function renderDrawer() {
       const costStr = item.buy ? `🪙 ${item.buy}` : 'Free';
       const tierLabel =
         Array.isArray(item.type) && item.type.length > 0 ? item.type[0] : '';
+      const itemIconUrl = getItemIconUrl(item);
 
       return `
         <div class="drawer-item-row ${isActive}" data-drawer-idx="${idx}">
-          <img class="drawer-item-img" src="${item.icon}" alt="${item.name}" onerror="this.src=''" />
+          <img class="drawer-item-img" src="${itemIconUrl}" alt="${item.name}" onerror="this.src=''" />
           <div class="drawer-item-info">
             <div class="drawer-item-name">${item.name}</div>
             <div class="drawer-item-sub">
