@@ -10,8 +10,7 @@ Script crawler sederhana, ringan, dan cepat untuk mengambil seluruh data item Le
 
 ## Cara Menjalankan
 
-Dari root project atau folder `crawl-items`:
-
+### 1. Crawl Data Item ke JSON
 ```bash
 # Menjalankan crawler default (menyimpan ke crawl-items/items.json)
 py crawl-items/crawler.py
@@ -20,10 +19,20 @@ py crawl-items/crawler.py
 py crawl-items/crawler.py custom_items.json
 ```
 
+### 2. Download Gambar Icon Item (Concurrency + Max 5x Retry)
+```bash
+# Menjalankan downloader default (menyimpan ke crawl-items/images/)
+py crawl-items/download_images.py
+
+# Opsi kustomisasi workers & retries
+py crawl-items/download_images.py --workers 4 --max-retries 5 --delay 0.1
+```
+
 ## Menjalankan Unit Tests
 
 ```bash
-py -m unittest crawl-items/test_crawler.py
+# Test crawler & test image downloader
+py -m unittest discover crawl-items/
 ```
 
 ## Struktur Data JSON (`items.json`)
