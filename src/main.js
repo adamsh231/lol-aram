@@ -782,9 +782,18 @@ function renderFooter() {
 
     const scrollTopBtn = document.getElementById('scroll-top-btn');
     if (scrollTopBtn) {
-      scrollTopBtn.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
+      const handleScrollToTop = (e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+        document.documentElement.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+        document.body.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+      };
+
+      scrollTopBtn.addEventListener('click', handleScrollToTop);
+      scrollTopBtn.addEventListener('touchend', handleScrollToTop);
     }
   }
 }
