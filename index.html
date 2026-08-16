@@ -6,6 +6,18 @@
     <title>LoL Item Focus Reader | League of Legends Items</title>
     <meta name="description" content="Baca dan pahami item League of Legends satu per satu dengan tampilan mobile-friendly, filter role/mode/stats, dan jalur build resep interaktif." />
     
+    <!-- PWA & Mobile Meta Tags -->
+    <meta name="theme-color" content="#090d16" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="LoL Items" />
+    
+    <!-- Favicon & Touch Icons -->
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,11 +31,21 @@
       <header class="app-header">
         <div class="header-top">
           <div class="brand">
-            <span class="brand-badge">LoL</span>
+            <img src="/icons/logo.png" class="brand-logo" alt="LoL Emblem Logo" />
             <h1 class="brand-title">Item Reader</h1>
           </div>
           
           <div class="header-actions">
+            <!-- PWA Install Trigger Button -->
+            <button id="pwa-install-btn" class="pwa-install-btn" style="display: none;" aria-label="Install Aplikasi" title="Install ke HP / Layar Utama">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Install</span>
+            </button>
+
             <!-- Filter Modal Trigger Button -->
             <button id="filter-modal-open-btn" class="filter-action-btn" aria-label="Buka Filter Modal">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
