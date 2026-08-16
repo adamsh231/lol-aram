@@ -1173,12 +1173,73 @@ function setupEvents() {
   );
 }
 
+// ==========================================================================
+// PWA Installation & Service Worker Registration
+// ==========================================================================
+
+let deferredInstallPrompt = null;
+const pwaInstallBtn = document.getElementById('pwa-install-btn');
+
+function initPwa() {
+  // 1. Register Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((reg) => {
+          console.log('[PWA] Service Worker registered with scope:', reg.scope);
+        })
+        .catch((err) => {
+          console.warn('[PWA] Service Worker registration failed:', err);
+        });
+    });
+  }
+
+  // 2. Handle beforeinstallprompt on supported browsers (Chrome / Android / Edge)
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (pwaInstallBtn) {
+      pwaInstallBtn.style.display = 'inline-flex';
+    }
+  });
+
+  // 3. Install Button Click Handler
+  if (pwaInstallBtn) {
+    pwaInstallBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) {
+        // Fallback for iOS or non-prompting browsers: show tip
+        alert(
+          'Untuk menginstal di HP:\n- Android / Chrome: Tap menu titik 3 (⋮) -> "Install App" / "Tambahkan ke Layar Utama".\n- iOS / Safari: Tap tombol Bagikan (Share) -> "Add to Home Screen".'
+        );
+        return;
+      }
+
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      console.log('[PWA] User response to install prompt:', outcome);
+      deferredInstallPrompt = null;
+      pwaInstallBtn.style.display = 'none';
+    });
+  }
+
+  // 4. Hide button after app is successfully installed
+  window.addEventListener('appinstalled', () => {
+    console.log('[PWA] Application installed successfully!');
+    if (pwaInstallBtn) {
+      pwaInstallBtn.style.display = 'none';
+    }
+    deferredInstallPrompt = null;
+  });
+}
+
 // App Initialization
 function init() {
   initLookupMaps();
   setupEvents();
   render();
   updateActiveFilterSummary();
+  initPwa();
 }
 
 init();
