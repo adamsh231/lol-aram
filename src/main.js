@@ -366,7 +366,13 @@ function resetAllFilters() {
 // Tier badge class helper
 function getTierClass(tier, type) {
   const typeStr = Array.isArray(type) ? type.join(' ').toLowerCase() : '';
-  if (typeStr.includes('legendary') || tier === 3) return 'tier-legendary';
+  if (
+    typeStr.includes('legendary') ||
+    typeStr.includes('upgrade') ||
+    typeStr.includes('⭐') ||
+    tier === 3
+  )
+    return 'tier-legendary';
   if (typeStr.includes('epic') || tier === 2) return 'tier-epic';
   if (typeStr.includes('starter')) return 'tier-starter';
   return 'tier-basic';
@@ -417,11 +423,18 @@ function renderReaderView() {
   `;
 
   // Cost
-  const costHtml = item.buy
-    ? `<div class="item-cost"><span class="gold-icon">🪙</span> ${item.buy} <span style="font-size:11px;color:var(--text-muted);font-weight:400;">(${
-        item.sell ? `Jual: ${item.sell}` : 'Gold'
-      })</span></div>`
-    : `<div class="item-cost" style="color:var(--text-muted);font-size:12px;">Tanpa Biaya</div>`;
+  let costHtml = '';
+  if (typeof item.buy === 'number') {
+    costHtml = `<div class="item-cost"><span class="gold-icon">🪙</span> ${item.buy} <span style="font-size:11px;color:var(--text-muted);font-weight:400;">(${
+      item.sell ? `Jual: ${item.sell}` : 'Gold'
+    })</span></div>`;
+  } else if (typeof item.buy === 'string' && (item.buy.includes('⭐') || item.buy.includes('Upgrade'))) {
+    costHtml = `<div class="item-cost" style="color:var(--gold-primary);font-size:12.5px;">${item.buy}</div>`;
+  } else if (item.buy) {
+    costHtml = `<div class="item-cost"><span class="gold-icon">🪙</span> ${item.buy}</div>`;
+  } else {
+    costHtml = `<div class="item-cost" style="color:var(--text-muted);font-size:12px;">Tanpa Biaya</div>`;
+  }
 
   // Stats pills
   const statsEntries = Object.entries(item.stats_formatted || {});
@@ -496,7 +509,10 @@ function renderReaderView() {
     const compButtons = item.recipe
       .map((compName) => {
         const compItem = state.itemMapByName.get(compName.toLowerCase());
-        const compCost = compItem?.buy ? `🪙 ${compItem.buy}` : '';
+        const compCost =
+          typeof compItem?.buy === 'number'
+            ? `🪙 ${compItem.buy}`
+            : compItem?.buy || '';
         const compIcon = getItemIconUrl(compItem);
 
         return `
@@ -525,7 +541,10 @@ function renderReaderView() {
     const buildsButtons = buildsIntoList
       .slice(0, 10)
       .map((upgItem) => {
-        const upgCost = upgItem.buy ? `🪙 ${upgItem.buy}` : '';
+        const upgCost =
+          typeof upgItem.buy === 'number'
+            ? `🪙 ${upgItem.buy}`
+            : upgItem.buy || '';
         const upgIcon = getItemIconUrl(upgItem);
 
         return `
@@ -639,7 +658,10 @@ function renderListView() {
           : item.tier
           ? `Tier ${item.tier}`
           : 'Item';
-      const costStr = item.buy ? `🪙 ${item.buy}` : 'Tanpa Biaya';
+      const costStr =
+        typeof item.buy === 'number'
+          ? `🪙 ${item.buy}`
+          : item.buy || 'Tanpa Biaya';
       const itemIconUrl = getItemIconUrl(item);
 
       // Summary stats
@@ -724,7 +746,12 @@ function renderGridView() {
           : item.tier
           ? `Tier ${item.tier}`
           : '';
-      const costStr = item.buy ? `🪙 ${item.buy}` : 'Free';
+      const costStr =
+        typeof item.buy === 'number'
+          ? `🪙 ${item.buy}`
+          : item.buy
+          ? item.buy
+          : 'Free';
       const itemIconUrl = getItemIconUrl(item);
 
       return `

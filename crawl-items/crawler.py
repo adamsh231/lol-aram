@@ -108,6 +108,13 @@ def clean_wikitext(text: str) -> str:
     # Clean leftover curly braces and duplicate spaces
     text = re.sub(r"[{}]", "", text)
     text = re.sub(r"\s+", " ", text).strip()
+
+    # Convert '=>' upgrade/evolution symbol to star upgrade icon
+    if text.startswith("=>"):
+        text = f"⭐ Upgrade: {text[2:].strip()}"
+    elif "=>" in text:
+        text = text.replace("=>", " ⭐ ")
+
     return text
 
 
@@ -325,6 +332,16 @@ def transform_item(name: str, raw: Dict[str, Any]) -> Dict[str, Any]:
     if isinstance(item_type, str):
         item_type = [item_type]
 
+    # Clean types (replace => with star upgrade icon)
+    clean_types = []
+    for t in item_type:
+        if isinstance(t, str):
+            if t.startswith("=>"):
+                clean_types.append(f"⭐ Upgrade: {t[2:].strip()}")
+            else:
+                clean_types.append(t)
+    item_type = clean_types
+
     # Process stats
     raw_stats = raw.get("stats", {})
     stats = {}
@@ -353,11 +370,17 @@ def transform_item(name: str, raw: Dict[str, Any]) -> Dict[str, Any]:
                 else ("active" if eff_key.startswith("act") else eff_key)
             )
             if isinstance(eff_val, dict):
+                raw_eff_name = clean_wikitext(eff_val.get("name", ""))
+                eff_desc = clean_wikitext(eff_val.get("description", ""))
+                eff_name = raw_eff_name
+                if raw_eff_name.lower() == "pass" and ("upgrade" in eff_desc.lower() or "⭐" in eff_desc):
+                    eff_name = "⭐ Evolusi Item"
+
                 effect_entry: Dict[str, Any] = {
                     "type": eff_type,
-                    "name": clean_wikitext(eff_val.get("name", "")),
+                    "name": eff_name,
                     "unique": eff_val.get("unique", False),
-                    "description": clean_wikitext(eff_val.get("description", "")),
+                    "description": eff_desc,
                 }
                 if "cd" in eff_val:
                     effect_entry["cooldown"] = clean_wikitext(str(eff_val["cd"]))
@@ -404,6 +427,24 @@ def transform_item(name: str, raw: Dict[str, Any]) -> Dict[str, Any]:
     # Process gold costs
     buy_cost = raw.get("buy")
     sell_cost = raw.get("sell")
+
+    if isinstance(buy_cost, str):
+        if buy_cost.startswith("=>"):
+            buy_cost = f"⭐ Upgrade: {buy_cost[2:].strip()}"
+        else:
+            try:
+                buy_cost = int(buy_cost)
+            except ValueError:
+                pass
+
+    if isinstance(sell_cost, str):
+        if sell_cost.startswith("=>"):
+            sell_cost = f"⭐ Upgrade: {sell_cost[2:].strip()}"
+        else:
+            try:
+                sell_cost = int(sell_cost)
+            except ValueError:
+                pass
 
     # Safe icon URL
     safe_name = urllib.parse.quote(name.replace(" ", "_"))
