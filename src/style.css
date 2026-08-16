@@ -246,6 +246,31 @@ body {
   color: var(--gold-primary);
 }
 
+.tier-chip {
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card-subtle);
+}
+
+.tier-chip.active {
+  background: rgba(168, 85, 247, 0.2);
+  border-color: #a855f7;
+  color: #d8b4fe;
+}
+
+.tier-chip.gold-highlight {
+  border-color: var(--gold-border);
+  color: var(--gold-primary);
+}
+
+.tier-chip.gold-highlight.active {
+  background: var(--gold-bg);
+  border-color: var(--gold-primary);
+  color: var(--gold-primary);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
+}
+
 /* ==========================================================================
    Main Reader Content
    ========================================================================== */

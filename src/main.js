@@ -11,6 +11,7 @@ const state = {
   currentIndex: 0,
   activeMode: 'all',
   activeCategory: 'all',
+  activeTier: 'all',
   searchQuery: '',
   itemMapByName: new Map(),
   buildsIntoMap: new Map(),
@@ -60,7 +61,50 @@ function applyFilters() {
       }
     }
 
-    // 3. Search Query
+    // 3. Tier Filter (e.g. Legendary Only, Epic, Basic/Starter, Boots)
+    if (state.activeTier !== 'all') {
+      const types = Array.isArray(item.type) ? item.type.map((t) => t.toLowerCase()) : [];
+      const typeStr = types.join(' ');
+      const tier = item.tier;
+
+      if (state.activeTier === 'legendary') {
+        const isLegendary =
+          tier === 3 ||
+          typeStr.includes('legendary') ||
+          typeStr.includes('prismatic') ||
+          typeStr.includes('mythic');
+        if (!isLegendary) {
+          return false;
+        }
+      } else if (state.activeTier === 'epic') {
+        const isEpic = tier === 2 || typeStr.includes('epic');
+        if (!isEpic) {
+          return false;
+        }
+      } else if (state.activeTier === 'basic') {
+        const isBasic =
+          tier === 1 ||
+          typeStr.includes('basic') ||
+          typeStr.includes('starter') ||
+          typeStr.includes('distributed');
+        if (!isBasic) {
+          return false;
+        }
+      } else if (state.activeTier === 'boots') {
+        const isBoots =
+          typeStr.includes('boots') ||
+          item.name.toLowerCase().includes('boots') ||
+          item.name.toLowerCase().includes('greaves') ||
+          item.name.toLowerCase().includes('treads') ||
+          item.name.toLowerCase().includes('crushers') ||
+          item.name.toLowerCase().includes('advance');
+        if (!isBoots) {
+          return false;
+        }
+      }
+    }
+
+    // 4. Search Query
     if (query) {
       const matchName = item.name.toLowerCase().includes(query);
       const matchStats = Object.keys(item.stats_formatted || {})
@@ -101,6 +145,7 @@ const nextBtn = document.getElementById('next-btn');
 const searchInput = document.getElementById('search-input');
 const searchClearBtn = document.getElementById('search-clear-btn');
 const modeChips = document.querySelectorAll('#mode-filters .chip');
+const tierChips = document.querySelectorAll('#tier-filters .chip');
 const catChips = document.querySelectorAll('#category-filters .chip');
 const drawer = document.getElementById('drawer');
 const drawerBackdrop = document.getElementById('drawer-backdrop');
@@ -124,7 +169,7 @@ function renderCurrentCard() {
     readerContainer.innerHTML = `
       <div class="card-empty">
         <h3 class="card-empty-title">Item Tidak Ditemukan</h3>
-        <p class="card-empty-desc">Coba sesuaikan kata kunci pencarian atau filter role/mode kamu.</p>
+        <p class="card-empty-desc">Coba sesuaikan kata kunci pencarian atau filter tier/role/mode kamu.</p>
       </div>
     `;
     prevBtn.disabled = true;
@@ -139,7 +184,12 @@ function renderCurrentCard() {
   nextBtn.disabled = state.currentIndex === state.filteredItems.length - 1;
 
   // Header badges
-  const tierName = Array.isArray(item.type) && item.type.length > 0 ? item.type[0] : (item.tier ? `Tier ${item.tier}` : 'Item');
+  const tierName =
+    Array.isArray(item.type) && item.type.length > 0
+      ? item.type[0]
+      : item.tier
+      ? `Tier ${item.tier}`
+      : 'Item';
   const tierClass = getTierClass(item.tier, item.type);
 
   // Modes tags
@@ -153,7 +203,9 @@ function renderCurrentCard() {
 
   // Cost
   const costHtml = item.buy
-    ? `<div class="item-cost"><span class="gold-icon">🪙</span> ${item.buy} <span style="font-size:11px;color:var(--text-muted);font-weight:400;">(${item.sell ? `Jual: ${item.sell}` : 'Gold'})</span></div>`
+    ? `<div class="item-cost"><span class="gold-icon">🪙</span> ${item.buy} <span style="font-size:11px;color:var(--text-muted);font-weight:400;">(${
+        item.sell ? `Jual: ${item.sell}` : 'Gold'
+      })</span></div>`
     : `<div class="item-cost" style="color:var(--text-muted);font-size:12px;">Tanpa Biaya</div>`;
 
   // Stats pills
@@ -166,9 +218,10 @@ function renderCurrentCard() {
         <div class="stats-grid">
           ${statsEntries
             .map(([label, val]) => {
-              const rawKey = Object.keys(item.stats || {}).find(
-                (k) => (item.stats_formatted || {})[label] === item.stats[k]
-              ) || '';
+              const rawKey =
+                Object.keys(item.stats || {}).find(
+                  (k) => (item.stats_formatted || {})[label] === item.stats[k]
+                ) || '';
               return `
                 <div class="stat-pill" data-stat="${rawKey}">
                   <span class="stat-val">+${val}</span>
@@ -206,7 +259,9 @@ function renderCurrentCard() {
                     <div class="effect-title-wrap">
                       <span class="effect-tag ${tagClass}">${eff.type}</span>
                       ${uniqueBadge}
-                      <span class="effect-name">${eff.name || (eff.type === 'active' ? 'Aktif' : 'Pasif')}</span>
+                      <span class="effect-name">${
+                        eff.name || (eff.type === 'active' ? 'Aktif' : 'Pasif')
+                      }</span>
                     </div>
                     ${cdBadge}
                   </div>
@@ -227,7 +282,11 @@ function renderCurrentCard() {
       .map((compName) => {
         const compItem = state.itemMapByName.get(compName.toLowerCase());
         const compCost = compItem?.buy ? `🪙 ${compItem.buy}` : '';
-        const compIcon = compItem?.icon || `https://wiki.leagueoflegends.com/en-us/Special:FilePath/${encodeURIComponent(compName.replace(/ /g, '_'))}_item.png`;
+        const compIcon =
+          compItem?.icon ||
+          `https://wiki.leagueoflegends.com/en-us/Special:FilePath/${encodeURIComponent(
+            compName.replace(/ /g, '_')
+          )}_item.png`;
         return `
           <button class="recipe-btn" data-jump-item="${encodeURIComponent(compName)}">
             <img class="recipe-btn-img" src="${compIcon}" alt="${compName}" onerror="this.style.display='none'" />
@@ -252,7 +311,7 @@ function renderCurrentCard() {
   let buildsIntoHtml = '';
   if (buildsIntoList.length > 0) {
     const buildsButtons = buildsIntoList
-      .slice(0, 10) // Show up to 10 popular upgrades
+      .slice(0, 10)
       .map((upgItem) => {
         const upgCost = upgItem.buy ? `🪙 ${upgItem.buy}` : '';
         return `
@@ -336,7 +395,7 @@ function renderCurrentCard() {
     });
   });
 
-  // Scroll to top of card smoothly
+  // Scroll to top of card
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -356,7 +415,8 @@ function renderDrawer() {
     .map((item, idx) => {
       const isActive = idx === state.currentIndex ? 'active' : '';
       const costStr = item.buy ? `🪙 ${item.buy}` : 'Free';
-      const tierLabel = Array.isArray(item.type) && item.type.length > 0 ? item.type[0] : '';
+      const tierLabel =
+        Array.isArray(item.type) && item.type.length > 0 ? item.type[0] : '';
 
       return `
         <div class="drawer-item-row ${isActive}" data-drawer-idx="${idx}">
@@ -405,7 +465,6 @@ function goToNext() {
 }
 
 function jumpToItemByName(name) {
-  // Check if item exists in current filtered list
   const idx = state.filteredItems.findIndex(
     (it) => it.name.toLowerCase() === name.toLowerCase()
   );
@@ -417,11 +476,13 @@ function jumpToItemByName(name) {
     // Reset filters to find it in all items
     state.activeMode = 'all';
     state.activeCategory = 'all';
+    state.activeTier = 'all';
     state.searchQuery = '';
     searchInput.value = '';
     searchClearBtn.style.display = 'none';
 
     modeChips.forEach((c) => c.classList.toggle('active', c.dataset.mode === 'all'));
+    tierChips.forEach((c) => c.classList.toggle('active', c.dataset.tier === 'all'));
     catChips.forEach((c) => c.classList.toggle('active', c.dataset.cat === 'all'));
 
     applyFilters();
@@ -442,7 +503,6 @@ function openDrawer() {
   drawer.classList.add('open');
   drawer.setAttribute('aria-hidden', 'false');
 
-  // Scroll active item into view inside drawer
   setTimeout(() => {
     const activeEl = drawerItemList.querySelector('.drawer-item-row.active');
     if (activeEl) {
@@ -483,6 +543,16 @@ function setupEvents() {
       modeChips.forEach((c) => c.classList.remove('active'));
       chip.classList.add('active');
       state.activeMode = chip.dataset.mode;
+      applyFilters();
+    });
+  });
+
+  // Tier filter chips
+  tierChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      tierChips.forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.activeTier = chip.dataset.tier;
       applyFilters();
     });
   });
@@ -536,13 +606,10 @@ function setupEvents() {
       const deltaX = touchEndX - touchStartX;
       const deltaY = touchEndY - touchStartY;
 
-      // Only trigger if horizontal swipe is greater than vertical movement
       if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY)) {
         if (deltaX < 0) {
-          // Swipe Left -> Next Item
           goToNext();
         } else {
-          // Swipe Right -> Prev Item
           goToPrev();
         }
       }
