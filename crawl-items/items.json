@@ -4,7 +4,7 @@
     "name": "Diadem of Songs",
     "tier": 4,
     "type": [
-      "⭐ Upgrade: Whispering Circlet"
+      "⭐ Whispering Circlet"
     ],
     "stats": {
       "hp": 200,
@@ -35,7 +35,7 @@
     "recipe": [
       "Whispering Circlet"
     ],
-    "buy": "⭐ Upgrade: Whispering Circlet",
+    "buy": "⭐ Whispering Circlet",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -54,23 +54,23 @@
     "name": "Fimbulwinter",
     "tier": 4,
     "type": [
-      "⭐ Upgrade: Winter's Approach"
+      "⭐ Winter's Approach"
     ],
     "stats": {
-      "hp": "⭐ Upgrade: Winter's Approach",
-      "ah": "⭐ Upgrade: Winter's Approach",
+      "hp": 550,
+      "ah": 15,
       "mana": 1000
     },
     "stats_formatted": {
-      "Health": "⭐ Upgrade: Winter's Approach",
-      "Ability Haste": "⭐ Upgrade: Winter's Approach",
+      "Health": 550,
+      "Ability Haste": 15,
       "Mana": 1000
     },
     "effects": [
       {
         "type": "passive",
         "name": "Pass",
-        "description": "⭐ Upgrade: Winter's Approach"
+        "description": "⭐ Winter's Approach"
       },
       {
         "type": "passive",
@@ -82,7 +82,7 @@
     "recipe": [
       "Winter's Approach"
     ],
-    "buy": "⭐ Upgrade: Winter's Approach",
+    "buy": "⭐ Winter's Approach",
     "sell": null,
     "modes": {},
     "categories": [],
@@ -97,20 +97,20 @@
       "Legendary"
     ],
     "stats": {
-      "ad": "⭐ Upgrade: Manamune",
-      "ah": "⭐ Upgrade: Manamune",
+      "ad": 35,
+      "ah": 15,
       "mana": 1000
     },
     "stats_formatted": {
-      "Attack Damage": "⭐ Upgrade: Manamune",
-      "Ability Haste": "⭐ Upgrade: Manamune",
+      "Attack Damage": 35,
+      "Ability Haste": 15,
       "Mana": 1000
     },
     "effects": [
       {
         "type": "passive",
         "name": "Pass",
-        "description": "⭐ Upgrade: Manamune"
+        "description": "⭐ Manamune"
       },
       {
         "type": "passive",
@@ -122,7 +122,7 @@
     "recipe": [
       "Manamune"
     ],
-    "buy": "⭐ Upgrade: Manamune",
+    "buy": "⭐ Manamune",
     "sell": null,
     "modes": {},
     "categories": [],
@@ -134,7 +134,7 @@
     "name": "Seraph's Embrace",
     "tier": 4,
     "type": [
-      "⭐ Upgrade: Archangel's Staff"
+      "⭐ Archangel's Staff"
     ],
     "stats": {
       "ap": 70,
@@ -164,7 +164,7 @@
     "recipe": [
       "Archangel's Staff"
     ],
-    "buy": "⭐ Upgrade: Archangel's Staff",
+    "buy": "⭐ Archangel's Staff",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -427,7 +427,7 @@
       {
         "type": "passive",
         "name": "Pass",
-        "description": "⭐ Upgrade: Plated Steelcaps"
+        "description": "⭐ Plated Steelcaps"
       },
       {
         "type": "passive",
@@ -440,7 +440,7 @@
     "recipe": [
       "Plated Steelcaps"
     ],
-    "buy": "⭐ Upgrade: Plated Steelcaps",
+    "buy": "⭐ Plated Steelcaps",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -982,7 +982,7 @@
     "recipe": [
       "Bounty of Worlds"
     ],
-    "buy": "⭐ Upgrade: Bounty of Worlds",
+    "buy": "⭐ Bounty of Worlds",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -1076,7 +1076,7 @@
     "recipe": [
       "Runic Compass"
     ],
-    "buy": "⭐ Upgrade: Runic Compass",
+    "buy": "⭐ Runic Compass",
     "sell": "No Sell",
     "modes": {
       "classic_sr": true,
@@ -1129,7 +1129,7 @@
     "recipe": [
       "Bounty of Worlds"
     ],
-    "buy": "⭐ Upgrade: Bounty of Worlds",
+    "buy": "⭐ Bounty of Worlds",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -1153,12 +1153,12 @@
     "stats": {
       "mr": 25,
       "msflat": 45,
-      "tenacity": "⭐ Upgrade: Mercury's Treads"
+      "tenacity": 30
     },
     "stats_formatted": {
       "Magic Resistance": 25,
       "Movement Speed (Flat)": 45,
-      "Tenacity (%)": "⭐ Upgrade: Mercury's Treads"
+      "Tenacity (%)": 30
     },
     "effects": [
       {
@@ -1172,7 +1172,7 @@
     "recipe": [
       "Mercury's Treads"
     ],
-    "buy": "⭐ Upgrade: Mercury's Treads",
+    "buy": "⭐ Mercury's Treads",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -1346,7 +1346,7 @@
     "recipe": [
       "Ionian Boots of Lucidity"
     ],
-    "buy": "⭐ Upgrade: Ionian Boots of Lucidity",
+    "buy": "⭐ Ionian Boots of Lucidity",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -1991,7 +1991,7 @@
     "recipe": [
       "Bounty of Worlds"
     ],
-    "buy": "⭐ Upgrade: Bounty of Worlds",
+    "buy": "⭐ Bounty of Worlds",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -3069,7 +3069,7 @@
     "recipe": [
       "Berserker's Greaves"
     ],
-    "buy": "⭐ Upgrade: Berserker's Greaves",
+    "buy": "⭐ Berserker's Greaves",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -3685,18 +3685,18 @@
       "Boots"
     ],
     "stats": {
-      "msflat": "⭐ Upgrade: Gluttonous Greaves",
-      "omnivamp": "⭐ Upgrade: Gluttonous Greaves"
+      "msflat": 45,
+      "omnivamp": 4
     },
     "stats_formatted": {
-      "Movement Speed (Flat)": "⭐ Upgrade: Gluttonous Greaves",
-      "Omnivamp (%)": "⭐ Upgrade: Gluttonous Greaves"
+      "Movement Speed (Flat)": 45,
+      "Omnivamp (%)": 4
     },
     "effects": [
       {
         "type": "passive",
         "name": "Pass",
-        "description": "⭐ Upgrade: Gluttonous Greaves"
+        "description": "⭐ Gluttonous Greaves"
       },
       {
         "type": "passive",
@@ -3708,7 +3708,7 @@
     "recipe": [
       "Gluttonous Greaves"
     ],
-    "buy": "⭐ Upgrade: Gluttonous Greaves",
+    "buy": "⭐ Gluttonous Greaves",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -4409,7 +4409,7 @@
     "name": "Manamune",
     "tier": 3,
     "type": [
-      "⭐ Upgrade: Muramana"
+      "⭐ Muramana"
     ],
     "stats": {
       "ad": 35,
@@ -6356,7 +6356,7 @@
     "recipe": [
       "Bounty of Worlds"
     ],
-    "buy": "⭐ Upgrade: Bounty of Worlds",
+    "buy": "⭐ Bounty of Worlds",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -6482,7 +6482,7 @@
     "recipe": [
       "Sorcerer's Shoes"
     ],
-    "buy": "⭐ Upgrade: Sorcerer's Shoes",
+    "buy": "⭐ Sorcerer's Shoes",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -6953,7 +6953,7 @@
     "recipe": [
       "Boots of Swiftness"
     ],
-    "buy": "⭐ Upgrade: Boots of Swiftness",
+    "buy": "⭐ Boots of Swiftness",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -8259,7 +8259,7 @@
     "recipe": [
       "Bounty of Worlds"
     ],
-    "buy": "⭐ Upgrade: Bounty of Worlds",
+    "buy": "⭐ Bounty of Worlds",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -9955,7 +9955,7 @@
     "recipe": [
       "World Atlas"
     ],
-    "buy": "⭐ Upgrade: World Atlas",
+    "buy": "⭐ World Atlas",
     "sell": "No Sell",
     "modes": {
       "classic_sr": true,
@@ -10089,7 +10089,7 @@
     "name": "Shattered Armguard",
     "tier": 2,
     "type": [
-      "⭐ Upgrade: Seeker's Armguard"
+      "⭐ Seeker's Armguard"
     ],
     "stats": {
       "ap": 40,
@@ -10105,7 +10105,7 @@
       "Cloth Armor",
       "Amplifying Tome"
     ],
-    "buy": "⭐ Upgrade: Seeker's Armguard",
+    "buy": "⭐ Seeker's Armguard",
     "sell": null,
     "modes": {
       "classic_sr": true,
@@ -13131,10 +13131,10 @@
       "Boots"
     ],
     "stats": {
-      "msflat": "⭐ Upgrade: Boots"
+      "msflat": 25
     },
     "stats_formatted": {
-      "Movement Speed (Flat)": "⭐ Upgrade: Boots"
+      "Movement Speed (Flat)": 25
     },
     "effects": [
       {

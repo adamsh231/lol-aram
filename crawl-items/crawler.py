@@ -109,9 +109,9 @@ def clean_wikitext(text: str) -> str:
     text = re.sub(r"[{}]", "", text)
     text = re.sub(r"\s+", " ", text).strip()
 
-    # Convert '=>' upgrade/evolution symbol to star upgrade icon
+    # Convert '=>' upgrade/evolution symbol to star icon without 'Upgrade:' text
     if text.startswith("=>"):
-        text = f"⭐ Upgrade: {text[2:].strip()}"
+        text = f"⭐ {text[2:].strip()}"
     elif "=>" in text:
         text = text.replace("=>", " ⭐ ")
 
@@ -137,17 +137,15 @@ class LuaTokenizer:
         re.VERBOSE,
     )
 
-    def __init__(self, text: str):
+    def __init__(self, code: str) -> None:
         self.tokens: List[Tuple[str, str]] = []
-        for match in self.TOKEN_RE.finditer(text):
+        self.pos = 0
+        for match in self.TOKEN_RE.finditer(code):
             kind = match.lastgroup
             val = match.group()
-            if kind in ("WS", "COMMENT"):
-                continue
-            elif kind == "UNKNOWN":
+            if kind in ("COMMENT", "WS"):
                 continue
             self.tokens.append((kind, val))
-        self.pos = 0
 
     def peek(self) -> Optional[Tuple[str, str]]:
         if self.pos < len(self.tokens):
@@ -160,17 +158,18 @@ class LuaTokenizer:
             self.pos += 1
         return tok
 
-    def expect(self, expected_val: str) -> None:
+    def expect(self, expected_val: str) -> Tuple[str, str]:
         tok = self.next()
         if not tok or tok[1] != expected_val:
-            raise ValueError(f"Expected '{expected_val}', got {tok} at position {self.pos}")
+            raise ValueError(f"Expected '{expected_val}', got '{tok[1] if tok else 'EOF'}'")
+        return tok
 
 
 class LuaParser:
-    """Parse Lua table tokens into Python dict/list/primitives."""
+    """Recursive descent parser for Lua data table structures."""
 
-    def __init__(self, tokenizer: LuaTokenizer):
-        self.tok = tokenizer
+    def __init__(self, code: str) -> None:
+        self.tok = LuaTokenizer(code)
 
     def parse(self) -> Any:
         tok = self.tok.peek()
@@ -236,74 +235,84 @@ class LuaParser:
 
         while True:
             tok = self.tok.peek()
-            if not tok or (tok[0] == "SYMBOL" and tok[1] == "}"):
+            if not tok:
+                break
+            if tok[0] == "SYMBOL" and tok[1] == "}":
+                self.tok.next()
                 break
 
-            # Check for key = value (either [key] = val or ident = val)
             if tok[0] == "SYMBOL" and tok[1] == "[":
-                is_dict = True
-                self.tok.next()  # consume '['
+                # Key in brackets: [ "key" ] = value or [ 1 ] = value
+                self.tok.next()
                 key = self.parse_value()
                 self.tok.expect("]")
                 self.tok.expect("=")
-                value = self.parse_value()
-                dict_items[str(key)] = value
-            elif tok[0] == "IDENT":
-                next_tok = (
-                    self.tok.tokens[self.tok.pos + 1]
-                    if self.tok.pos + 1 < len(self.tok.tokens)
-                    else None
-                )
-                if next_tok and next_tok[0] == "SYMBOL" and next_tok[1] == "=":
-                    is_dict = True
-                    key = self.tok.next()[1]
-                    self.tok.expect("=")
-                    value = self.parse_value()
-                    dict_items[key] = value
-                else:
-                    value = self.parse_value()
-                    list_items.append(value)
-            else:
-                value = self.parse_value()
-                list_items.append(value)
+                val = self.parse_value()
+                dict_items[str(key)] = val
+                is_dict = True
 
-            # Consume optional comma or semicolon
-            next_tok = self.tok.peek()
-            if next_tok and next_tok[0] == "SYMBOL" and next_tok[1] in (",", ";"):
+            elif tok[0] == "IDENT":
+                # Could be ident = val, or string in a list
+                next_tok = self.tok.tokens[self.tok.pos + 1] if self.tok.pos + 1 < len(self.tok.tokens) else None
+                if next_tok and next_tok[0] == "SYMBOL" and next_tok[1] == "=":
+                    self.tok.next()
+                    key = tok[1]
+                    self.tok.expect("=")
+                    val = self.parse_value()
+                    dict_items[key] = val
+                    is_dict = True
+                else:
+                    val = self.parse_value()
+                    list_items.append(val)
+
+            else:
+                # Value item in sequence
+                val = self.parse_value()
+                list_items.append(val)
+
+            sep = self.tok.peek()
+            if sep and sep[0] == "SYMBOL" and sep[1] in (",", ";"):
                 self.tok.next()
 
-        self.tok.expect("}")
-        return dict_items if is_dict else list_items
+        if is_dict:
+            for idx, item in enumerate(list_items, start=1):
+                if str(idx) not in dict_items:
+                    dict_items[str(idx)] = item
+            return dict_items
+
+        return list_items
 
 
-def parse_lua_table(lua_code: str) -> Dict[str, Any]:
-    """Parse Lua return table code into a Python dict."""
-    tokenizer = LuaTokenizer(lua_code)
-    parser = LuaParser(tokenizer)
-    res = parser.parse()
-    return res if isinstance(res, dict) else {}
+def parse_lua_table(code: str) -> Dict[str, Any]:
+    """Parse Lua code containing a return table into Python dictionary."""
+    parser = LuaParser(code)
+    result = parser.parse()
+    if isinstance(result, dict):
+        return result
+    return {}
 
 
 def fetch_item_data() -> str:
-    """Fetch Module:ItemData/data content from League of Legends Wiki API with curl fallback."""
+    """
+    Fetch the raw Lua module content from League of Legends Wiki API.
+    Uses User-Agent 'curl/8.4.0' to ensure compatibility with Weird Gloop API.
+    """
     params = {
         "action": "query",
-        "titles": PAGE_TITLE,
-        "prop": "revisions",
-        "rvslots": "*",
-        "rvprop": "content",
         "format": "json",
+        "prop": "revisions",
+        "titles": PAGE_TITLE,
+        "rvprop": "content",
+        "rvslots": "main",
     }
     url = f"{WIKI_API_URL}?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
 
     data = None
-    # 1. Try standard urllib with user-agent
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(req, timeout=25) as response:
+            data = json.loads(response.read().decode("utf-8"))
     except Exception as e:
-        # 2. Fallback to system curl if available
         if shutil.which("curl"):
             cmd = ["curl", "-s", "-A", USER_AGENT, url]
             proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
@@ -332,12 +341,12 @@ def transform_item(name: str, raw: Dict[str, Any]) -> Dict[str, Any]:
     if isinstance(item_type, str):
         item_type = [item_type]
 
-    # Clean types (replace => with star upgrade icon)
+    # Clean types (replace => with star icon)
     clean_types = []
     for t in item_type:
         if isinstance(t, str):
             if t.startswith("=>"):
-                clean_types.append(f"⭐ Upgrade: {t[2:].strip()}")
+                clean_types.append(f"⭐ {t[2:].strip()}")
             else:
                 clean_types.append(t)
     item_type = clean_types
@@ -373,7 +382,7 @@ def transform_item(name: str, raw: Dict[str, Any]) -> Dict[str, Any]:
                 raw_eff_name = clean_wikitext(eff_val.get("name", ""))
                 eff_desc = clean_wikitext(eff_val.get("description", ""))
                 eff_name = raw_eff_name
-                if raw_eff_name.lower() == "pass" and ("upgrade" in eff_desc.lower() or "⭐" in eff_desc):
+                if raw_eff_name.lower() == "pass" and "⭐" in eff_desc:
                     eff_name = "⭐ Evolusi Item"
 
                 effect_entry: Dict[str, Any] = {
@@ -430,7 +439,7 @@ def transform_item(name: str, raw: Dict[str, Any]) -> Dict[str, Any]:
 
     if isinstance(buy_cost, str):
         if buy_cost.startswith("=>"):
-            buy_cost = f"⭐ Upgrade: {buy_cost[2:].strip()}"
+            buy_cost = f"⭐ {buy_cost[2:].strip()}"
         else:
             try:
                 buy_cost = int(buy_cost)
@@ -439,7 +448,7 @@ def transform_item(name: str, raw: Dict[str, Any]) -> Dict[str, Any]:
 
     if isinstance(sell_cost, str):
         if sell_cost.startswith("=>"):
-            sell_cost = f"⭐ Upgrade: {sell_cost[2:].strip()}"
+            sell_cost = f"⭐ {sell_cost[2:].strip()}"
         else:
             try:
                 sell_cost = int(sell_cost)
@@ -475,6 +484,26 @@ def transform_item(name: str, raw: Dict[str, Any]) -> Dict[str, Any]:
     return result
 
 
+def resolve_inherited_stats(items: List[Dict[str, Any]]) -> None:
+    """
+    Resolve stats that inherit from base items (e.g. '=>Manamune' or '⭐ Manamune')
+    to their actual inherited numerical values.
+    """
+    by_name = {it["name"]: it for it in items}
+    for it in items:
+        stats = it.get("stats", {})
+        stats_formatted = it.get("stats_formatted", {})
+        for stat_key, stat_val in list(stats.items()):
+            if isinstance(stat_val, str) and (stat_val.startswith("=>") or "⭐" in stat_val):
+                base_name = stat_val.replace("⭐", "").replace("=>", "").replace("Upgrade:", "").strip()
+                base_item = by_name.get(base_name)
+                if base_item and stat_key in base_item.get("stats", {}):
+                    real_val = base_item["stats"][stat_key]
+                    stats[stat_key] = real_val
+                    stat_label = STAT_NAMES.get(stat_key, stat_key.replace("_", " ").title())
+                    stats_formatted[stat_label] = real_val
+
+
 def crawl_and_save(output_path: Optional[Path] = None) -> List[Dict[str, Any]]:
     """Execute the full crawl, parse, transform, and save process."""
     dest = output_path or DEFAULT_OUTPUT_FILE
@@ -491,6 +520,9 @@ def crawl_and_save(output_path: Optional[Path] = None) -> List[Dict[str, Any]]:
         if isinstance(item_dict, dict):
             item = transform_item(item_name, item_dict)
             transformed_items.append(item)
+
+    # Resolve inherited stats from base items
+    resolve_inherited_stats(transformed_items)
 
     # Sort items by tier (descending) and name (alphabetical)
     transformed_items.sort(key=lambda x: (-(x.get("tier") or 0), x.get("name") or ""))
